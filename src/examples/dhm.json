@@ -1,4 +1,5 @@
 {
+{
 	"VersioConfigMMN":
 	{
 		"Vers": 6,
@@ -718,7 +719,8 @@
 			"editable": "no"
 		},
 		{
-			"servidor": "https://opengis.grumets.cat/cgi-bin/MCSC/MiraMon.cgi?",
+			"servidor1": "https://opengis.grumets.cat/cgi-bin/MCSC/MiraMon.cgi?",
+			"servidor":"https://lidarteam.grumets.cat/cgi-bin/MiraMon.cgi?",
 			"versio": null,
 			"tipus": null,
 			"nom": "altim250k-catalunya",
@@ -2933,7 +2935,7 @@
 			"servidor": "https://geoserveis.icgc.cat/servei/catalunya/orto-territorial/wms?",
 			"versio": null,
 			"tipus": null,
-			"nom": "ortofoto_color_provisional",
+			"nom": "ortofoto_color_vigent",
 			"desc": 
 			{
 				"cat": "Ortofoto 1:2500 vigent",
