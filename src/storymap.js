@@ -17,7 +17,7 @@
     MiraMon Map Browser can be updated from
     https://github.com/grumets/MiraMonMapBrowser.
 
-    Copyright 2001, 2025 Xavier Pons
+    Copyright 2001, 2026 Xavier Pons
 
     Aquest codi JavaScript ha estat idea de Joan Masó Pau (joan maso at uab cat)
     amb l'ajut de Alba Brobia (a brobia at creaf uab cat) i Dídac Pardell
@@ -124,16 +124,13 @@ function TancaFinestra_triaStoryMap()
 	indexStoryMapActiu=null;
 }
 
-
 function TancaFinestra_visualitzaStoryMap()
 {
 	indexStoryMapActiu=null;
 	contadorAccionsMapa = -1;
 	
 	if (window.location.hash != '')
-	{
 		history.replaceState(null, '', DonaAdrecaSenseHash());
-	}
 }
 
 /**
@@ -213,8 +210,9 @@ var cdns=[], i_story=0, nstory=0, i_real_story=[], newStory={"desc": GetMessageJ
 		i_real_story = Array.from({length: ParamCtrl.StoryMap.length}, (e, i)=> i);
 	}
 		
-	cdns.push("<br><div style='display:flex;'><button style='position:relative; margin: 0 15px 0;' onclick='DemanaRelatsNimmbus(\"", name, "\")'>",
-				GetMessage("RetrieveOtherStories", "storymap"), "</button><div id=", carregadorAnimatId, " class='loader' style='display:none'></div></div>", "<br><br><span style='padding-left:3px;padding-bottom:3px;'>",
+	cdns.push("<br><div style='display:flex;'><button style='position:relative; margin: 0 10px 0;' onclick='DemanaRelatsNimmbus(\"", name, "\")'>",
+				GetMessage("RetrieveOtherStories", "storymap"), "</button>", "<button style='position:relative; margin: 0 10px 0;' onclick='ObreStorymapDesDeDisc()'>",	GetMessage("RetrieveLocalStorymap", "storymap"), "</button> <br><br>",
+				"<div id=", carregadorAnimatId, " class='loader' style='display:none'></div></div>", "<br><br><span style='padding-left:3px;padding-bottom:3px;'>",
 				GetMessage("SelectStory", "storymap"), ":</span>" ,
 				"<br><table class='Verdana11px' style='table-layout: fixed; width: 100%;'><thead><tr><th colspan=", numeroColumnesPerFila, " style='text-align:left'>", GetMessage("FromBrowser", "storymap"), "</th></tr></thead>");
 
@@ -285,7 +283,6 @@ function RefrescaFinestraTriaStoryMap(win, name)
 			finestraTriaRelats.removeChild(finestraTriaRelats.firstChild);
 		}
 	}
-
 	OmpleFinestraTriaStoryMap(win, name);
 }
 
@@ -484,9 +481,7 @@ function TancaICreaEditaStoryMap(i_relat = "nou")
 			storyToEdit = ParamCtrl.StoryMap[i_relat];
 			idRelatEditat = storyToEdit.id;
 			if (isLayer(getBarraLayer(window, "creaStoryMap")))
-			{
 				titolFinestraLayer(window, "creaStoryMap", GetMessage("EditStorymap", "storymap"));
-			}
 		}
 		else
 		{
@@ -494,9 +489,7 @@ function TancaICreaEditaStoryMap(i_relat = "nou")
 			TancaFinestraLayer("triaStoryMap");
 
 			if (isLayer(getBarraLayer(window, "creaStoryMap")))
-			{
 				titolFinestraLayer(window, "creaStoryMap", GetMessage("NewStorymap", "storymap"));
-			}
 		}
 
 		if (isFinestraLayer(window, "creaStoryMap"))
@@ -533,24 +526,16 @@ function TancaICreaEditaStoryMap(i_relat = "nou")
 		let dialegRedaccioCurs = document.getElementById(dialegAlertaRedaccioEnCursId);
 		
 		if (!dialegRedaccioCurs)
-		{
 			dialegRedaccioCurs = CreaDialegRedaccioRelatEnCurs();
-		}
 
 		let finestra;
 		if (i_relat != "nou")
-		{
 			finestra = getFinestraLayer(window, "storyMap");
-		}
 		else 
-		{
 			finestra = getFinestraLayer(window, "triaStoryMap");
-		}
 		
 		if (!finestra.contains(dialegRedaccioCurs))
-		{
 			finestra.appendChild(dialegRedaccioCurs);
-		}
 
 		dialegRedaccioCurs.show();	
 	}
@@ -570,7 +555,6 @@ function TancaICreaEditaStoryMap(i_relat = "nou")
 				dialegTitol = CreaDialegAlertaTitol();
 				finestra.appendChild(dialegTitol);
 			}
-			
 			dialegTitol.show();
 		}
 	}
@@ -592,13 +576,9 @@ function CarregaImatgeStoryMap(input)
 	if (fitxerObjectiu &&  (fitxerObjectiu.type == "image/png" || fitxerObjectiu.type == "image/jpg" || fitxerObjectiu.type == "image/jpeg"))
 	{
 		if (input.id == inputImageStorymapId)
-		{
 			CarregaImatgeRelatStoryMap(fitxerObjectiu);
-		}
 		else if (input.id == inputThumbnailId)
-		{
 			CarregaImatgeMiniaturaStoryMap(fitxerObjectiu);
-		}
 	}
 	input.value = null;
 }
@@ -614,7 +594,6 @@ function CarregaImatgeRelatStoryMap(fitxerImatge)
 	const imageToMesure = new Image();
 	
 	imageToMesure.onload =  function () {
-
 		MostraDialogImatgeNavegador(this, mostraImatgeRedimensionada);
 	};
 
@@ -689,9 +668,7 @@ function CarregaImatgeMiniaturaStoryMap(fitxerImatge)
 				imageThumbnail.src = canvasReduccioThumbnail.toDataURL("image/jpeg", 0.5);
 				const botoEsborrar = document.getElementById(botoBorraThumbnailId);
 				if (botoEsborrar)
-				{
 					botoEsborrar.style.display = "inline";
-				}
  			}
 			 URL.revokeObjectURL(urlImage);
 		}
@@ -712,10 +689,7 @@ function esborraImatgePortada()
 	{
 		const botoEsborrar = document.getElementById(botoBorraThumbnailId);
 		if (botoEsborrar)
-		{
 			botoEsborrar.style.display = "none";
-		}
-
 		imgThumbnail.removeAttribute("src");
 		imgThumbnail.style.visibility = "hidden";
 	}
@@ -797,13 +771,9 @@ function esPermetAfegirImatge(tinyEditor)
 	if (tinyEditor.selection.getSel().type=="Range")
 	{
 		if (tinyEditor.selection.getNode().nodeName == "IMG")
-		{
 			motiu = GetMessage("NotAdmittedOnImage", "storymap");
-		}
 		else
-		{
 			motiu = GetMessage("NotAdmittedRangeSelection", "storymap");
-		}
 		esPermet = false;
 	}
 	else
@@ -819,14 +789,10 @@ function esPermetAfegirImatge(tinyEditor)
 		{
 			let missatgeAvis = document.getElementById(missatgeAvisImatgeId);
 			if (missatgeAvis)
-			{
 				missatgeAvis.innerText = GetMessage("NotPossibleInsertNewContent", "storymap") + ": " + motiu;
-			}
 
 			if (!finestraRelats.contains(dialegInsercio))
-			{
 				finestraRelats.insertAdjacentElement("beforeend", dialegInsercio);
-			}
 		}
 		else
 		{
@@ -866,7 +832,6 @@ function esPermetModificacioAccio(tinyEditor)
 				accioTrobada = comprovaNodePareAmbAccio(arrayNodes[indexActual], cosRelat) || comprovaNodeFillAmbAccio(arrayNodes[indexActual], 0);
 				indexActual++;
 			}
-
 			return !accioTrobada;
 		}
 	}
@@ -1096,25 +1061,14 @@ function MostraDialogImatgeNavegador(imatgeSeleccionada, callback)
 			if (chboxProportional.checked)
 			{
 				if (esImatgeApaisada)
-				{
 					return resultatMidesImatge.width <= limitsMidesImatge["width"][selector.value];
-				}
-				else 
-				{
-					return resultatMidesImatge.height <= limitsMidesImatge["height"][selector.value];
-				}
+				return resultatMidesImatge.height <= limitsMidesImatge["height"][selector.value];
 			}
 			else
 			{
 				if (selector.value == pixelUnit)
-				{
 					return resultatMidesImatge.width*resultatMidesImatge.height <= numMaximPixelsStorymap;
-				}
-				else
-				{
-					return (resultatMidesImatge.width*imatgeSeleccionada.width/100) * (resultatMidesImatge.height*imatgeSeleccionada.height/100) <= numMaximPixelsStorymap;
-
-				}
+				return (resultatMidesImatge.width*imatgeSeleccionada.width/100) * (resultatMidesImatge.height*imatgeSeleccionada.height/100) <= numMaximPixelsStorymap;
 			}
 		}
 
@@ -1130,14 +1084,10 @@ function MostraDialogImatgeNavegador(imatgeSeleccionada, callback)
 					if (selector.value == percentageUnit)
 					{
 						let valorPxWidth = midesAdaptImatge.width * imatgeOriginal.width / 100;
-						let valorPxHeight = proporcio * valorPxWidth;
-	
+						let valorPxHeight = proporcio * valorPxWidth;	
 						return {width: midesAdaptImatge.width, height: valorPxHeight * 100 / imatgeOriginal.height};
 					}
-					else
-					{
-						return {width: midesAdaptImatge.width, height: proporcio * midesAdaptImatge.width};
-					}
+					return {width: midesAdaptImatge.width, height: proporcio * midesAdaptImatge.width};
 				}
 				else 
 				{
@@ -1148,10 +1098,7 @@ function MostraDialogImatgeNavegador(imatgeSeleccionada, callback)
 	
 						return {width: valorPxWidth * 100 / imatgeOriginal.width, height: valorPxHeight * 100 / imatgeOriginal.height};
 					}
-					else
-					{
-						return {width:  midesAdaptImatge.height * (1 / proporcio), height: midesAdaptImatge.height};
-					}
+					return {width:  midesAdaptImatge.height * (1 / proporcio), height: midesAdaptImatge.height};
 				}
 			} 
 			else  
@@ -1208,221 +1155,412 @@ let imgSvgSincroMapa;
 
 function MostraDialogCaracteristiquesNavegador(ultimElemId)
 {
-	let caractDialog = document.getElementById(dialegCaractId);
-	if (!caractDialog)
-	{
-		const ultimElem = document.getElementById(ultimElemId);
-		caractDialog = CreaDialegSincronitzarAmbMapa();
-		ultimElem.insertAdjacentElement("afterend", caractDialog);		
+    const tinyEditor = tinymce.get(tinyTextStoryMapId);
 
-		caractDialog.addEventListener("close", (event) => {
+    if (!tinyEditor)
+        return;
+
+    const tinyParent = tinyEditor.selection.getNode();
+
+    MostraDialegSeleccioCaracteristiques(ultimElemId,function(attrs)
+    {
+        let divResultatCaract = document.createElement("div");
+
+        attrs.forEach((attr) =>
+        {
+            divResultatCaract.setAttribute(
+                attr.name,
+                attr.value
+            );
+        });
+
+        divResultatCaract.setAttribute(
+            "data-mm-crs",
+            ParamCtrl.ImatgeSituacio[
+                ParamInternCtrl.ISituacio
+            ].EnvTotal.CRS
+        );
+
+        if (tinyParent && tinyParent.childNodes)
+        {
+            // Distingim quan la selecció s'ha fet sobre 1 sol node o sobre més d'un.
+            if (tinyEditor.selection.getStart() ==
+                tinyEditor.selection.getEnd())
+            {
+                tinyParent.parentNode.insertBefore(
+                    divResultatCaract,
+                    tinyParent
+                );
+
+                divResultatCaract.appendChild(
+                    tinyParent
+                );
+            }
+            else
+            {
+                const nodesEditor =
+                    Array.from(tinyParent.childNodes);
+
+                const nodesToCharacterize =
+                    nodesEditor.slice(
+                        nodesEditor.indexOf(
+                            tinyEditor.selection.getStart()
+                        ),
+                        nodesEditor.indexOf(
+                            tinyEditor.selection.getEnd()
+                        ) + 1
+                    );
+
+                tinyParent.insertBefore(
+                    divResultatCaract,
+                    tinyParent.childNodes[
+                        nodesEditor.indexOf(
+                            tinyEditor.selection.getStart()
+                        )
+                    ]
+                );
+
+                nodesToCharacterize.forEach(
+                    (node) =>
+                        divResultatCaract.appendChild(node)
+                );
+            }
+
+            if (
+                esUltimNodeFill(
+                    divResultatCaract,
+                    tinyEditor.getBody()
+                )
+            )
+            {
+                let paragrafContinuacioRelat =
+                    document.createElement("p");
+
+                paragrafContinuacioRelat.setAttribute(
+                    "id",
+                    paragrafContinuacioId
+                );
+
+                paragrafContinuacioRelat.innerText =
+                    " - " +
+                    GetMessage(
+                        "NextStoryMapContent",
+                        "storymap"
+                    ) +
+                    " -";
+
+                tinyEditor.getBody().appendChild(
+                    paragrafContinuacioRelat
+                );
+            }
+
+            // Afegim la imatge que indica que hem realitzat una sincronització amb el mapa.
+            const tinyEditorBody =
+                tinyEditor.getBody();
+
+            const imatgesSincro =
+                tinyEditorBody.querySelectorAll(
+                    "img[name='" +
+                    nomPuntSincr +
+                    "']"
+                );
+
+            CreaImatgeMarcadorSincronismeMapa(
+                divResultatCaract,
+                imatgesSincro.length
+            );
+        }
+    });
+}
+
+//aquesta funció unifica l'ús de la caixa de selecció d'atributs pels botons i els punts de sincronització
+//$$
+function MostraDialegSeleccioCaracteristiques(ultimElemId, callback)
+{
+    let caractDialog =
+        document.getElementById(dialegCaractId);
+	
+	let checkboxes;
+	if (!caractDialog)
+    {
+        const ultimElem =
+            document.getElementById(ultimElemId);
+
+		if (!ultimElem)
+    		return;
+
+        caractDialog =
+            CreaDialegSincronitzarAmbMapa();
+
+        ultimElem.insertAdjacentElement(
+            "afterend",
+            caractDialog
+        );
+		checkboxes =
+    		caractDialog.querySelectorAll(
+        		"input[type='checkbox']"
+    		);
+		
+        // Events per als checkboxs
+        const contenedorCheckbox =
+            caractDialog;
+
+        checkboxes.forEach((checkbox) =>
+        {
+            checkbox.addEventListener(
+                "change",
+                (event) =>
+                    saveCheckStatus(event.target)
+            );
+
+            resultatCaract[checkbox.name] =
+            {
+                status: true
+            };
+        });
+
+        // Event botó OK
+        const confirmBtn =
+            document.getElementById(
+                confirmCaractBtnId
+            );
+
+        confirmBtn.addEventListener(
+            "click",
+            (event) =>
+            {
+                event.preventDefault();
+
+                caractDialog.close(
+                    JSON.stringify(resultatCaract)
+                );
+            }
+        );
+    }
+	checkboxes =
+		caractDialog.querySelectorAll(
+			"input[type='checkbox']"
+		);
+	
+    function saveCheckStatus(checkbox)
+    {
+        resultatCaract[checkbox.name]["status"] =
+            checkbox.checked;
+    }
+
+    const tinyEditor =
+        tinymce.get(tinyTextStoryMapId);
+
+    if (!esPermetModificacioAccio(tinyEditor))
+    {
+        const finestraRelats =
+            document.getElementById(
+                "creaStoryMap_finestra"
+            );
+
+        let dialegInsercio =
+            document.getElementById(
+                dialegAlertaInsercioId
+            );
+
+        if (dialegInsercio)
+        {
+            let missatgeAvis =
+                document.getElementById(
+                    missatgeAvisImatgeId
+                );
+
+            if (missatgeAvis)
+            {
+                missatgeAvis.innerText =
+                    GetMessage(
+                        "NotPossibleInsertNewContent",
+                        "storymap"
+                    ) +
+                    ": " +
+                    GetMessage(
+                        "NotAdmittedMapActionsNested",
+                        "storymap"
+                    );
+            }
+
+            if (!finestraRelats.contains(dialegInsercio))
+            {
+                finestraRelats.insertAdjacentElement(
+                    "beforeend",
+                    dialegInsercio
+                );
+            }
+        }
+        else
+        {
+            dialegInsercio =
+                creaDialegInsercioIncorrecta(
+                    GetMessage(
+                        "NotAdmittedMapActionsNested",
+                        "storymap"
+                    )
+                );
+
+            finestraRelats.insertAdjacentElement(
+                "beforeend",
+                dialegInsercio
+            );
+        }
+
+        dialegInsercio.show();
+        return;
+    }
+
+    // Reinicialitza els checkboxs
+    const formCheckbox =
+        caractDialog.querySelector(
+            "form[id='" +
+            formCheckboxesId +
+            "']"
+        );
+
+    if (formCheckbox)
+        formCheckbox.reset();
+
+	checkboxes.forEach((checkbox) =>
+	{
+		resultatCaract[checkbox.name].status =
+			checkbox.checked;
+	});
+
+    const closeHandler = function(event)
+    {
+        caractDialog.removeEventListener(
+            "close",
+            closeHandler
+        );
 			
-			if (event.target.returnValue != "")
+        if (
+            !event.target.returnValue ||
+            event.target.returnValue === "cancel"
+        )
 			{
-				let resultatCaractUsuari = "";
+            return;
+        }
+
+        let resultatCaractUsuari;
 				try
 				{
-					resultatCaractUsuari = JSON.parse(event.target.returnValue);
+            resultatCaractUsuari =
+                JSON.parse(
+                    event.target.returnValue
+                );
 				}
 				catch(e)
 				{
-					if (e instanceof SyntaxError && event.target.returnValue == "cancel")
+            return;
+        }
+
+        const attrs =
+            ObteAtributsMapaSeleccionats(
+                resultatCaractUsuari
+            );
+
+        if (attrs.length > 0)
 					{
-						// El contingut no és un JSON vàlid perquè s'ha cancel·lat l'acció.
-						return
+            callback(attrs);
 					}
+    };
+
+    caractDialog.addEventListener(
+        "close",
+        closeHandler
+    );
+
+    caractDialog.showModal();
 				}
 				
-				let hiHaCheckboxSeleccionat = false;
+//aquesta funció unifica la selecció d'atributs de la capa que tria l'usuari a l'hora de posar una marca de temps o un botó en un storyMap
+//$$
+function ObteAtributsMapaSeleccionats(resultatCaractUsuari)
+{
+    const attributes = [];
 
-				if(resultatCaractUsuari[chboxPosZoomName]["status"])
-				{
-					resultatCaractUsuari[chboxCoordName]["attribute"] = {name: "data-mm-center", value: JSON.stringify(DonaCentreVista())};
-					resultatCaractUsuari[chboxZoomName]["attribute"] = {name: "data-mm-zoom", value: ParamInternCtrl.vista.CostatZoomActual};
-					hiHaCheckboxSeleccionat = true;
-				}
-
-				if(resultatCaractUsuari[chboxCapesStyleName]["status"])
-				{
-					const capesVisiblesIds = [];
-					const estilsCapesIds = [];
-					
-					ParamCtrl.capa.forEach((capa) => { 
-						if (capa.visible=="si")
-						{
-							capesVisiblesIds.push(capa.id);
-							estilsCapesIds.push(capa.estil ? capa.estil[capa.i_estil].id : "");
-						}
-					});
-					if (capesVisiblesIds.length > 0)
-					{
-						resultatCaractUsuari[chboxCapesName]["attribute"] = {name: "data-mm-layers", value: capesVisiblesIds.toString()};
-					}
-					if (estilsCapesIds.length > 0)
-					{
-						resultatCaractUsuari[chboxEstilsName]["attribute"] = {name: "data-mm-styles", value: estilsCapesIds.toString()};
-					}
-					
-					hiHaCheckboxSeleccionat = true;
-				}
-				
-				if (resultatCaractUsuari[chboxDimensionsName]["status"])
-				{
-					const dimensionsExtra=[];
-					ParamCtrl.capa.forEach((capa) => { 
-						if (capa.visible=="si" && capa.dimensioExtra && capa.dimensioExtra.length > 0)
-						{
-							let dimensio, cdns;
-							cdns = `{"ly":"${capa.id}","dims":{`;
-							for (let i=0; i<capa.dimensioExtra.length; i++)
-							{
-								dimensio = capa.dimensioExtra[i];
-								cdns += `"${dimensio.clau.nom}":"${dimensio.valor[dimensio.i_valor].nom}"`;
-								
-								if (i!=capa.dimensioExtra.length-1)
-								{
-									cdns += ",";
-								}
-							}
-							cdns += "}}";
-							dimensionsExtra.push(cdns);
-						}
-					});
-					
-					if (dimensionsExtra.length > 0)
-					{
-						resultatCaractUsuari[chboxEstilsName]["attribute"] = {name: "data-mm-extradims", value: dimensionsExtra.toString()};
-					}
-				}
-
-				if (resultatCaractUsuari[chboxTempsName]["status"])
-				{
-					let dataResultat = new Date(0); // Data inicial en milisegons, which is 1970-01-01T00:00:00.000Z .
-					let indexCorregit = 0;
-					let dataCapaAComparar;
-
-					ParamCtrl.capa.forEach((capaActual) => {
-						if (capaActual.visible=="si" && capaActual.data && capaActual.data.length)
-						{
-							indexCorregit = DonaIndexDataCapa(capaActual, capaActual.i_data);
-								dataCapaAComparar = DonaDateDesDeDataJSON(capaActual.data[indexCorregit]);
-							if (dataResultat < dataCapaAComparar) 
-							{
-								dataResultat = dataCapaAComparar;
-							}			
-						}
-					});
-
-					resultatCaractUsuari[chboxTempsName]["attribute"] = {name: "data-mm-time", value: JSON.stringify(DonaDataJSONDesDeDate(dataResultat))};
-					hiHaCheckboxSeleccionat = true;
-				}
-				
-				const tinyEditor = tinymce.get(tinyTextStoryMapId);
-				const tinyParent = tinyEditor.selection.getNode();
-				if (hiHaCheckboxSeleccionat) 
-				{
-					let divResultatCaract = document.createElement("div");
-					divResultatCaract.setAttribute("data-mm-crs", ParamCtrl.ImatgeSituacio[ParamInternCtrl.ISituacio].EnvTotal.CRS);
-
-					Object.keys(resultatCaractUsuari).forEach((caracteristica) => {
-						if(resultatCaractUsuari[caracteristica]["attribute"])
-						{
-							divResultatCaract.setAttribute(resultatCaractUsuari[caracteristica]["attribute"]["name"], resultatCaractUsuari[caracteristica]["attribute"]["value"]);
-						}
-					});
-					
-					if (tinyParent && tinyParent.childNodes)
-					{
-						// Distingim quan la selecció s'ha fet sobre 1 sol node o sobre més d'un.
-						if (tinyEditor.selection.getStart() == tinyEditor.selection.getEnd())
-						{
-							tinyParent.parentNode.insertBefore(divResultatCaract, tinyParent);
-							divResultatCaract.appendChild(tinyParent);
-
-						}
-						else
-						{
-							const nodesEditor = Array.from(tinyParent.childNodes);
-							const nodesToCharacterize = nodesEditor.slice(nodesEditor.indexOf(tinyEditor.selection.getStart()), nodesEditor.indexOf(tinyEditor.selection.getEnd())+1);
-							tinyParent.insertBefore(divResultatCaract, tinyParent.childNodes[nodesEditor.indexOf(tinyEditor.selection.getStart())]);
-							nodesToCharacterize.forEach((node) => divResultatCaract.appendChild(node));
-						}
-
-						if (esUltimNodeFill(divResultatCaract, tinyEditor.getBody()))
-						{
-							let paragrafContinuacioRelat = document.createElement("p");
-							paragrafContinuacioRelat.setAttribute("id", paragrafContinuacioId);
-							paragrafContinuacioRelat.innerText = " -	" + GetMessage("NextStoryMapContent", "storymap") +"	-";
-							tinyEditor.getBody().appendChild(paragrafContinuacioRelat);
-						}
-
-						// Afegim la imatge que indica que hem realitzat una sincronització amb el mapa.
-						const tinyEditorBody = tinyEditor.getBody();
-						const imatgesSincro = tinyEditorBody.querySelectorAll("img[name='" + nomPuntSincr + "']");
-						CreaImatgeMarcadorSincronismeMapa(divResultatCaract, imatgesSincro.length);
-					}
-				
-				}
-			}
-		});
-		// Events per als checkboxs
-		const contenedorCheckbox = document.querySelector("dialog[id='"+ dialegCaractId + "']");
-		const checkboxes = contenedorCheckbox.querySelectorAll("input[type='checkbox']");
-		checkboxes.forEach(checkbox => {
-			checkbox.addEventListener("change", (event) => saveCheckStatus(event.target));
-			resultatCaract[checkbox.name] = {status: true};
-		});
-		// Event per al botó de confirmació.
-		const confirmBtn = document.getElementById(confirmCaractBtnId);
-		confirmBtn.addEventListener("click", (event) => {
-			event.preventDefault();
-			caractDialog.close(JSON.stringify(resultatCaract));
-		});
+	if(resultatCaractUsuari[chboxPosZoomName]["status"])
+	{
+		attributes.push({name: "data-mm-center", value: JSON.stringify(DonaCentreVista())});
+		attributes.push({name: "data-mm-zoom", value: ParamInternCtrl.vista.CostatZoomActual});
 	}
 
-	function saveCheckStatus(checkbox)
+	if(resultatCaractUsuari[chboxCapesStyleName]["status"])
 	{
-		resultatCaract[checkbox.name]["status"] = checkbox.checked;
-	};
-
-	const contenedorCheckbox = document.querySelector("dialog[id='"+ dialegCaractId + "']");
-	// Per tal que els checkboxs i els valors d'estat d'aquests guardats a resultatCaract es corresponguin, resetejo els checkbox al seu valor inicial de "checked" o "no checked".
-	const formCheckbox = contenedorCheckbox.querySelector("form[id='" + formCheckboxesId + "']");
-	if (formCheckbox)
-		formCheckbox.reset();
-
-	const tinyEditor = tinymce.get(tinyTextStoryMapId);
-	if (esPermetModificacioAccio(tinyEditor))
-	{
-		caractDialog.showModal();
+		const capesVisiblesIds = [];
+		const estilsCapesIds = [];
+		const visibilitatsCapes = [];		
+					
+		ParamCtrl.capa.forEach((capa) => { 
+			if (capa.visible=="si" || capa.visible=="semitransparent")
+			{
+				capesVisiblesIds.push(capa.id);
+				estilsCapesIds.push(capa.estil ? capa.estil[capa.i_estil].id : "");
+				visibilitatsCapes.push(capa.visible);
+			}
+		});
+		if (capesVisiblesIds.length > 0)
+			attributes.push({name: "data-mm-layers", value: capesVisiblesIds.toString()});
+		if (estilsCapesIds.length > 0)
+			attributes.push({name: "data-mm-styles", value: estilsCapesIds.toString()});
+		if (visibilitatsCapes.length > 0)
+			attributes.push({name: "data-mm-visibilities", value: visibilitatsCapes.toString()});
+		var text_diags=DonaTextDiagramesOberts();
+		if (text_diags)
+			attributes.push({name: "data-mm-diags", value: text_diags});
+					
 	}
-	else
+				
+	if (resultatCaractUsuari[chboxDimensionsName]["status"])
 	{
-		//const tinyContainer = tinyEditor.getContainer();
-		const finestraRelats = document.getElementById("creaStoryMap_finestra");
-		let dialegInsercio = document.getElementById(dialegAlertaInsercioId);
-		if (dialegInsercio)
-		{
-			let missatgeAvis = document.getElementById(missatgeAvisImatgeId);
-			if (missatgeAvis)
+		const dimensionsExtra=[];
+		ParamCtrl.capa.forEach((capa) => { 
+			if (capa.visible=="si" && capa.dimensioExtra && capa.dimensioExtra.length > 0)
 			{
-				missatgeAvis.innerText = GetMessage("NotPossibleInsertNewContent", "storymap") + ": " + GetMessage("NotAdmittedMapActionsNested", "storymap");
+				let dimensio, cdns;
+				cdns = `{"ly":"${capa.id}","dims":{`;
+				for (let i=0; i<capa.dimensioExtra.length; i++)
+				{
+					dimensio = capa.dimensioExtra[i];
+					cdns += `"${dimensio.clau.nom}":"${dimensio.valor[dimensio.i_valor].nom}"`;
+					
+					if (i!=capa.dimensioExtra.length-1)
+						cdns += ",";
+				}
+				cdns += "}}";
+				dimensionsExtra.push(cdns);
 			}
-
-			if (!finestraRelats.contains(dialegInsercio))
-			{
-				finestraRelats.insertAdjacentElement("beforeend", dialegInsercio);
-			}
-		}
-		else
-		{
-			dialegInsercio = creaDialegInsercioIncorrecta(GetMessage("NotAdmittedMapActionsNested", "storymap"));			
-			finestraRelats.insertAdjacentElement("beforeend", dialegInsercio);
-		}
+		});
 		
-		dialegInsercio.show();
+		if (dimensionsExtra.length > 0)
+			attributes.push({name: "data-mm-extradims", value: dimensionsExtra.toString()});
 	}
+
+	if (resultatCaractUsuari[chboxTempsName]["status"])
+	{
+		let dataResultat = new Date(0); // Data inicial en milisegons, which is 1970-01-01T00:00:00.000Z .
+		let indexCorregit = 0;
+		let dataCapaAComparar;
+
+		ParamCtrl.capa.forEach((capaActual) => {
+			if (capaActual.visible=="si" && capaActual.data && capaActual.data.length)
+			{
+				indexCorregit = DonaIndexDataCapa(capaActual, capaActual.i_data);
+					dataCapaAComparar = DonaDateDesDeDataJSON(capaActual.data[indexCorregit]);
+				if (dataResultat < dataCapaAComparar) 
+					dataResultat = dataCapaAComparar;
+			}
+		});
+
+		attributes.push({name: "data-mm-time", value: JSON.stringify(DonaDataJSONDesDeDate(dataResultat))});
+	}				
+    return attributes;
 }
+					
+
 
 // Comprova si el node del primer paràmetre correspon amb l'últim del relat. 
 function esUltimNodeFill(divCaracteristiques, tinyBody)
@@ -1448,9 +1586,12 @@ function SeguentPasStoryMap(i_relat)
 	const novaStoryMapFinestra = getFinestraLayer(window, "creaStoryMap");
 	novaStoryMapFinestra.replaceChildren();
 	const endButtonId= "endUpButton";
+	const downloadButtonId = "downloadStoryMapButton";
 	const htmlExternTiny = ["<div id='storyMapInterface'>", 
 	"<input hidden id='", inputImageStorymapId, "' type='file' align='center' accept='.jpg,.jpeg,.png' onChange='CarregaImatgeStoryMap(this)'>",
-	"<input id ='", endButtonId, "' class='buttonDialog' type='button' value='", GetMessage("End"), "' onClick='FinalitzarStoryMap(", i_relat != "nou",")'>"];
+	"<input id ='", endButtonId, "' class='buttonDialog' type='button' value='", GetMessage("End"), "' onClick='FinalitzarStoryMap(", i_relat != "nou",")'>",
+	//afegim botó descàrrega HTML
+	"<input id='", downloadButtonId,"' class='buttonDialog' type='button' value='",GetMessage("Save"), " HTML", "'onClick='FinalitzarStoryMap(", i_relat != "nou", ", true)'>"];
 	novaStoryMapFinestra.innerHTML = htmlExternTiny.join("");
 
 	// Creo aquest textarea fora de l'string "htmlExternTiny" per a que l'eina tinymce el detecti i el pugui substituir
@@ -1462,10 +1603,11 @@ function SeguentPasStoryMap(i_relat)
 
 	tinymce.init({
         target: tinytextarea,
+		toolbar_mode: 'wrap',
 		license_key: 'gpl',
 		custom_undo_redo_levels: 15,
 		plugins: 'code lists',
-		toolbar: 'undo redo styles bold italic insertImageButton insertLocationZoom | alignleft aligncenter alignright alignjustify outdent indent bullist numlist code',
+		toolbar: 'undo redo styles bold italic insertImageButton insertLocationZoom insertMapButton | alignleft aligncenter alignright alignjustify outdent indent bullist numlist code',
 		promotion: false,
 		min_height: 375,
 		min_width: 740,
@@ -1483,6 +1625,12 @@ function SeguentPasStoryMap(i_relat)
 				tooltip: GetMessage("SavesMapCharacteristics", "storymap"),
 				onAction: (_) => MostraDialogCaracteristiquesNavegador(endButtonId)
 			});
+			editor.ui.registry.addButton("insertMapButton", {
+				text: GetMessage("AddButton", "storymap"),
+				icon: "bookmark",
+				tooltip: GetMessage("AddMapActionButton", "storymap"),
+				onAction: (_) => MostraDialogBotoMapa(endButtonId)
+			});
 			editor.on("NodeChange", modificacioNode => {
 				netejaUltimParagraf(modificacioNode);
 			});
@@ -1496,9 +1644,7 @@ function SeguentPasStoryMap(i_relat)
 			//Eliminem el títol del relat de la part del text a editar
 			const title = DOMStorymap.querySelector("#" + h1TitleStorymap);
 			if (title !== null)
-			{
 				title.remove();
-			}
 
 			// Afegim les imatges indicatives d'accions de mapa
 			const arrayDivAccions = DOMStorymap.querySelectorAll(`div[id^='${identificadorDivAccioMapa}']`);
@@ -1521,9 +1667,60 @@ function SeguentPasStoryMap(i_relat)
 			editor.setContent( DOMStorymap.body.innerHTML);
 		}	
 	});
+}	
+
+function MostraDialogBotoMapa(ultimElemId)
+{
+    const textBoto =
+        prompt(GetMessage("ButtonText", "storymap"));
+
+    if (!textBoto)
+        return;
+
+    const tinyEditor =
+        tinymce.get(tinyTextStoryMapId);
+
+    if (!tinyEditor)
+        return;
+
+    MostraDialegSeleccioCaracteristiques(
+        ultimElemId,
+        function(attrs)
+        {
+            const boto =
+                document.createElement("button");
+
+            boto.className =
+                "storymap-map-action";
+
+            boto.type = "button";
+
+            boto.innerText =
+                textBoto;
+
+            attrs.forEach((attr) =>
+            {
+                boto.setAttribute(
+                    attr.name,
+                    attr.value
+                );
+	});
+            boto.setAttribute(
+                "data-mm-crs",
+                ParamCtrl.ImatgeSituacio[
+                    ParamInternCtrl.ISituacio
+                ].EnvTotal.CRS
+            );
+			tinyEditor.insertContent(
+				boto.outerHTML + "&nbsp;"
+			);
+
+			tinyEditor.selection.collapse(false);
+        }
+    );
 }
 
-function FinalitzarStoryMap(estemEditant = false)
+async function FinalitzarStoryMap(estemEditant = false, descarregar = false)
 {
 	const tinyEditor = tinymce.get(tinyTextStoryMapId);
 	const tinyEditorBody = tinyEditor.getBody();
@@ -1533,15 +1730,119 @@ function FinalitzarStoryMap(estemEditant = false)
 	//Eliminem el paràgraf afegit automàticament en cas que hi fos
 	let paragrafAutomatic = tinyEditorBody.querySelector("p[id='" + paragrafContinuacioId + "']");
 	if (paragrafAutomatic)
-	{
 		paragrafAutomatic.remove();
-	}
 
 	const cdns = "<html>" + ((novaStoryMap.titol && novaStoryMap.titol != "") ? ("<h1 id='" + h1TitleStorymap + "'>"+ novaStoryMap.titol + "</h1>") : "") + tinyEditor.getContent({format: "html"}) + "</html>";
 	novaStoryMap.relat = cdns;
+	if (descarregar)
+		await DesaStorymapHTML(novaStoryMap.titol, novaStoryMap.relat);
 	novaStoryMap.identificador = estemEditant ? idRelatEditat : novaStoryMap.titol + "_" +  Date.now();
 	GuardaEntradaStorymapConfig();
 	TancaFinestraLayer("creaStoryMap");
+}
+
+async function DesaStorymapVisualitzat(i_story)
+{
+    const relat = ParamCtrl.StoryMap[i_story];
+
+    if (!relat || !relat.html)
+        return;
+
+    await DesaStorymapHTML(
+        relat.desc,
+        relat.html
+    );
+}
+
+async function DesaStorymapHTML (nomFitxer, html)
+{
+	try
+	{
+		//definim el nom del fitxer a descarregar
+		//eliminem possibles caràcters problemàtics
+		const nomNet =
+			(nomFitxer || "storymap")
+				.replace(/[<>:"/\\|?*]/g, "_");
+		
+		const fileHandle =
+			await window.showSaveFilePicker({
+				suggestedName: nomNet + ".html",
+				types: [{
+					description: "StoryMap HTML",
+					accept: {
+						"text/html": [".html"]
+					}
+				}]
+			});
+
+		const writable =
+			await fileHandle.createWritable();
+		
+		await writable.write(html);
+		await writable.close();
+	}
+	catch
+	{
+		console.log("s'ha cancel·lat la descàrrega de l'html");
+	}
+}
+
+async function ObreStorymapDesDeDisc()
+{
+    try
+    {
+        const [fileHandle] =
+            await window.showOpenFilePicker({
+                types: [{
+                    description: "StoryMap HTML",
+                    accept: {
+                        "text/html": [".html", ".htm"]
+                    }
+                }],
+                multiple: false
+            });
+
+        const file = await fileHandle.getFile();
+
+        const html = await file.text();
+
+        ImportaStorymapHTML(html);
+    }
+    catch(error)
+    {
+        console.log("Importació cancel·lada");
+    }
+}
+
+function ImportaStorymapHTML(html)
+{
+    const parser = new DOMParser();
+
+    const doc =
+        parser.parseFromString(html, "text/html");
+
+    let titol = "Storymap importat";
+
+    const nodeTitol =
+        doc.querySelector("#" + h1TitleStorymap);
+
+    if (nodeTitol)
+    {
+        titol = nodeTitol.textContent;
+    }
+
+    ParamCtrl.StoryMap.push({
+        compartida: false,
+        origen: OrigenUsuari,
+        id: "importat_" + Date.now(),
+        desc: titol,
+        html: html
+    });
+
+    RefrescaFinestraTriaStoryMap(
+        window,
+        "triaStoryMap"
+    );
 }
 
 function GuardaEntradaStorymapConfig()
@@ -1563,13 +1864,9 @@ function GuardaEntradaStorymapConfig()
 		// Guardem l'entrada de Storymap al config. Si ja hi és present la substituïm per la nova versió editada.
 		const indexConegut = ParamCtrl.StoryMap.findIndex((relat) => relat.id == idRelatEditat);
 		if (indexConegut != -1)
-		{
 			ParamCtrl.StoryMap.splice(indexConegut, 1, storyMapAGuardar);
-		}
 		else
-		{
 			ParamCtrl.StoryMap.push(storyMapAGuardar);
-		}
 	}
 }
 
@@ -1648,6 +1945,32 @@ const storyMap = "storyMap";
 	divRelat.setAttribute("style", "overflow-x: hidden; overflow-y: auto; padding: 0 3%; height: 92%;");
 	divRelat.addEventListener("scroll", ExecutaAttributsStoryMapVisibleEvent);
 	divRelat.insertAdjacentHTML("afterbegin", RemoveBaseHTMLTag(text_html));
+	const botons =
+    divRelat.querySelectorAll(".storymap-map-action");
+
+	botons.forEach((boto) =>
+	{
+		boto.addEventListener("click", () =>
+		{
+			const attributes = [];
+
+			for (const attr of boto.attributes)
+			{
+				if (attr.name.startsWith("data-mm-"))
+				{
+					attributes.push({
+						name: attr.name,
+						value: attr.value
+					});
+				}
+			}
+
+			if (ExecuteDataMMAttributesArray(attributes))
+			{
+				RepintaMapesIVistes();
+			}
+		});
+	});
 	
 	/* 
 	*	Tot canvi que hi hagi entre les nodesfills del relat volem estar-ne al corrent 
@@ -1754,6 +2077,7 @@ const storyMap = "storyMap";
 
 		// Afegim els botons d'edició dins de la finestra de visualització:
 		divBotons.insertAdjacentHTML("afterbegin", ["<button class='center' onclick='TancaICreaEditaStoryMap(", i_story,")'>", GetMessage("Edit"), "</button>"].join(""));
+		divBotons.insertAdjacentHTML("beforeend",  ["<button class='center' onclick='DesaStorymapVisualitzat(", i_story,")'>", GetMessage("Save") + " HTML", "</button>"].join(""));
 
 		if (relatACarregar.compartida !=null && !relatACarregar.compartida)
 		{
@@ -1895,6 +2219,7 @@ function isElemScrolledIntoViewDiv(el, div, partial)
 	//return (elemTop >= 0) && (elemBottom <= window.innerHeight);
 	return rect_div.top <= rect_el.top && rect_div.bottom >= rect_el.bottom;
 }
+
 var iAccio = 0;
 function AfegeixMarkerStoryMapVisible()
 {
@@ -1905,6 +2230,7 @@ function AfegeixMarkerStoryMapVisible()
 
 const imgRelatAccio = "storymap_mm_action";
 //Els tags "vendor specific" han de començar per "data-" https://www.w3schools.com/tags/att_data-.asp
+
 function AfegeixMarkerANodesFillsStoryMapVisible(div, nodes)
 {
 var node, attribute;
@@ -1912,6 +2238,8 @@ var node, attribute;
 	for (var i = 0; i < nodes.length; i++)
 	{
 		node=nodes[i];
+		if (node.nodeName === "BUTTON" && node.classList.contains("storymap-map-action"))
+			continue;
 		if (node.nodeType!=Node.ELEMENT_NODE)
 			continue;
 		if (node.attributes)
@@ -1937,9 +2265,7 @@ var node, attribute;
 			}
 		}
 		if (node.childNodes && node.childNodes.length)
-		{
 			AfegeixMarkerANodesFillsStoryMapVisible(div, node.childNodes);
-		}
 	}
 }
 
@@ -1955,8 +2281,7 @@ var attributes=[];
 			break;
 		attributes.push({name: arguments[i_arg], value:arguments[i_arg+1]}); 
 	}
-	let canvis = ExecuteDataMMAttributesArray(attributes);
-	if (canvis.any)
+	if (ExecuteDataMMAttributesArray(attributes))
 		RepintaMapesIVistes();
 }
 
@@ -1997,9 +2322,7 @@ var hihaCanvis = false, attribute;
 					break;
 				}
 				if (0==CommandMMNSetCenterCoord(punt))
-				{
 					hihaCanvis=true;
-				}
 			}
 			else
 				alert(GetMessage("WrongFormatParameter")+ ": " + attribute.name);
@@ -2009,9 +2332,7 @@ var hihaCanvis = false, attribute;
 			if (attribute.value.trim().length)
 			{
 				if (0==CommandMMNSetZoom(parseFloat(attribute.value.trim())))
-				{
 					hihaCanvis=true;
-				}
 			}
 		}
 		else if (attribute.name=="data-mm-layers")
@@ -2021,8 +2342,19 @@ var hihaCanvis = false, attribute;
 				if (attributes[i_styles].name=="data-mm-styles")
 					break;
 			}
-			if (0==CommandMMNSetLayersAndStyles(attribute.value.trim(), 
-					(i_styles == attributes.length) ? null : attributes[i_styles].value.trim(), 
+			for (var i_visibilities = 0; i_visibilities < attributes.length; i_visibilities++)
+			{
+				if (attributes[i_visibilities].name=="data-mm-visibilities")
+					break;
+			}
+			if (0==CommandMMNSetLayersAndStyles(
+					attribute.value.trim(),
+					(i_styles == attributes.length)
+						? null
+						: attributes[i_styles].value.trim(),
+					(i_visibilities == attributes.length)
+						? null
+						: attributes[i_visibilities].value.trim(),
 					"data-mm-layers"))
 					hihaCanvis=true;
 		}
@@ -2126,6 +2458,12 @@ var node;
 			continue;
 		if (!isElemScrolledIntoViewDiv(node, div, 0.85))
 			continue;
+		
+		if (node.classList &&
+			node.classList.contains("storymap-map-action"))
+		{
+			continue;
+		}
 		if (node.attributes)
 		{
 			if (darrerNodeStoryMapVisibleExecutat==node)

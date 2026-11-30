@@ -35,7 +35,7 @@
 				"required": ["name", "left", "top", "width", "height", "ancora"],
 				"properties": {
 					"name": {
-						"description": "Division identifier. It must be unique within the HTML page. Reserved names with content managed automatically: 'situacio', 'llegenda', 'titol', 'barra', 'projeccio', 'vista', 'atribucio', 'coord', and 'ctipica'."
+						"description": "Division identifier. It must be unique within the HTML page. Reserved names with content managed automatically: 'situacio', 'llegenda', 'titol', 'barra', 'projeccio', 'vista', 'atribucio', 'coord', and 'ctipica'.",
 						"type": "string"
 					},
 					"title": {
@@ -107,8 +107,8 @@
 		},
 		"ServidorLocal": { 
 			"description": "Address and name of the local service, typically a cgi url that is most used. If there is any layer where 'servidor' is null, then this value is used and becomes mandatory.",
-			"type": "string",
-			"format": "uri"
+			"type": ["null","string"],
+			"format": "uri-reference"
 		},
 		"VersioServidorLocal": { 
 			"description": "Version in which the OWS requests will be made to the 'ServidorLocal'",
@@ -124,11 +124,20 @@
 		},
 		"accessClientId":
 		{
-			"description": "Names and client IDs of authentication applications",
+			"description": "Names and client IDs of authentication applications. For example 'wqms': 'wqems-miramon' or 'google': 'userid'",
 			"type": "object",
 			"properties": {
-				"authenix": { "type": "string"},
-				"wqems": { "type": "string"}
+				"authenix": { "type": "string" }
+				"wqems": { "type": "string" }
+			}
+		},
+		"authProviderScripts":
+		{
+			"description": "Additional authentication provider scripts loaded after authenix.js and hello.all.min.js to the provided `accessClientId` values. These scripts can also be included in index.htm.",
+			"type": "array",
+			"items": {
+				"type": "string",
+				"format": "uri-reference"
 			}
 		},
 		"AdrecaBaseSRC": { 
@@ -268,7 +277,7 @@
 			"type": "boolean"
 		},
 		"zoom": {
-			"description": "Array de nivells de zoom que tindrà el navegador. Ordenats amb el número més gran primer",
+			"description": "Array de nivells de zoom que tindrà el navegador. Ordenats amb el número de costat més gran primer",
 			"type": "array",
 			"items": {
 				"type": "object",
@@ -345,7 +354,7 @@
 					"servidor": { 
 						"description": "URL del servidor WMS. Opcional, si no s'indica, s'assumeix que el nom conté el nom de fitxer directament. Si s'índica null és el servidor local",
 						"type": "string",
-						"format": "uri"
+						"format": "uri-reference"
 					},
 					"versio": { 
 						"description": "Versió del servei WMS. Opcional; si no s'indica s'assumeix VersioServidorLocal",
@@ -358,17 +367,16 @@
 					"nom":	{ 
 						"description": "Nom del fitxer de la imatge que fa de rectangle de situació o el nom de la capa si s'extreu d'un servei WMS",
 						"type": "string",
-						"format": "uri"
+						"format": "uri-reference",
+						"contentMediaType": "image/*"
 					},
 					"NomEstil": { 
 						"description": "Nom de l'estil usat en la petició WMS per obtenir el rectangle de situació si s'extreu d'un servei WMS",
-						"type": "string",
-						"format": "uri"
+						"type": "string"
 					},
 					"FormatImatge": {
 						"description": "Format en que s'ha de demanar la imatge de situació al servidor si s'extreu d'un servei WMS. És un format MIME. Optional",
-						"type": ["string", "null"],
-						"format": "uri"
+						"type": ["string", "null"]
 					},
 					"Ample": { 
 						"description": "Ample del fitxer de la imatge que fa mapa de situació en píxels",
@@ -437,7 +445,7 @@
 					"src": { 
 						"description": "Nom del fitxer HTML que conté la plantilla d'impressió",
 						"type": "string",
-						"format": "uri"
+						"format": "uri-reference"
 					},
 					"ample": {
 						"description": "Ample del document HTML de la plantilla d'impressió",
@@ -516,7 +524,7 @@
 					"servidor":	{ 
 						"description": "Adreça i nom del servidor del MiraMon per a les consultes típiques. Si és null s'agafa el ServidorLocal. Si no existeix servidor (la propietat és undefined) vol dir que els objectes estan definits directament al 'proj_camp' i no es demanen a cap servidor.",
 						"type": ["string", "null"],
-						"format": "uri"
+						"format": "uri-reference"
 					},
 					"cors": { 
 						"description": "El servidor suporta CORS (Cross-Origin Resource Sharing)?",
@@ -555,8 +563,7 @@
 					},
 					"CRS": { 
 						"description": "Sistema de referència de la capa sobre la que es fa la consulta típica",
-						"type": "string",
-						"format": "uri"
+						"type": "string"
 					},
 					"proj_camp": { 
 						"description": "Projecció per a cada camp. Opcional, s'omple automaticament des del servidor si no està ple. Si s'indica no es pregunta al servidor",
@@ -661,7 +668,7 @@
 					"multipleOf" : 1
 				},
 				"colors": {
-					"description": "Colors a aplicar als botons de la barra. Si no s'indica, els botons seràn els clàssics (en base a GIFs multicolor). Si s'indica, els botons seran vectorials de colors plans (SVG). Les propietats d'aquest objectes són els noms de classe que hi ha dins del SVG i els valors, els colors en format #RRGGBB. Els colors només apliquen a la propietat del 'fill",
+					"description": "Colors a aplicar als botons de la barra. Si no s'indica, els botons seràn els clàssics (en base a GIFs multicolor). Si s'indica, els botons seran vectorials de colors plans (SVG). Les propietats d'aquest objectes són els noms de classe que hi ha dins del SVG i els valors, els colors en format #RRGGBB. Els colors només apliquen a la propietat del 'fill'",
 					"type": "object",
 					"additionalProperties": { 
 						"description": "The the color of this element class. De moment els botons SVG que distribuim tenen un estil de fons anomenat 'cls-1' i un estil de contorns anomenat 'cls-2' i aquestes serien les 2 propietats a indicar.",
@@ -802,7 +809,8 @@
 				"boto":	{
 					"description": "Fragment del nom del fitxer GIF que conté el dibuix del botó",
 					"type": "string",
-					"format": "uri"
+					"format": "uri-reference",
+					"contentMediaType": "image/*"
 				},
 				"text_boto": {
 					"description": "Text que descriu el botó",
@@ -840,7 +848,11 @@
 		},
 		"IconaConsulta": {
 			"description": "Icona que representa el lloc on s'ha fet clic en una consulta per localització. Opcional. Si no n'hi a es posa una per defecte.",
-			"$ref": "#/definitions/icona" 
+			"oneOf":[{
+				"type": "null"
+			},{
+				"$ref": "#/definitions/icona" 
+			}]
 		},
 		"PlantillaConsulta": {
 			"description": "Plantilla HTML per a mostrar el resultats de la consulta per localització",
@@ -850,7 +862,7 @@
 				"src": { 
 					"description": "Adreça i nom de la plantilla HTML per a la consulta per localització",
 					"type": "string",
-					"format": "uri"
+					"format": "uri-reference"
 				},
 				"ample": { 
 					"description": "Ample de la plantilla de la consulta per localització",
@@ -868,11 +880,37 @@
 		},
 		"IconaAnarCoord": {
 			"description": "Icona que representa el lloc on es troba la coordenada que s'ha fet servir per anar-a-coordenada. Opcional. Si no n'hi ha es posa una per defecte.",
-			"$ref": "#/definitions/icona" 
+			"oneOf":[{
+				"type": "null"
+			},{
+				"$ref": "#/definitions/icona" 
+			}]
 		},
 		"IconaAnarObj": {
 			"description": "Icona que representa el lloc on es troba la coordenada que s'ha fet servir per anar-a-objecte. Opcional. Si no n'hi ha es posa una per defecte.",
-			"$ref": "#/definitions/icona"
+			"oneOf":[{
+				"type": "null"
+			},{
+				"$ref": "#/definitions/icona" 
+			}]
+		},
+		"AnarCoordIni": {
+			"description": "Coordenades i radi (en metres) amb les que es vol inicialitzar la finestra d'anar a coordenades, han d'estar en les unitats i el sistema de referència inicial del navegador. Si no es diu res s'inicialitzarà per defecte amb el punt inicial del navegador o amb les coordenades de les accions programades.",
+			"type": ["null", "object"],
+			"properties": {
+				"x":{
+					"description": "Coordenada x del punt al que es vol anar",
+					"type": "number"
+				},
+				"y":{
+					"description": "Coordenada y del punt al que es vol anar",
+					"type": "number"
+				},
+				"m_voltant": { 
+					"description": "Radi en metres que es vol mostrar al voltant del punt",
+					"type": "number"
+				}
+			}
 		},
 		"MostraPosicioGPS": {
 			"description": "Cal representar el lloc on el dispositiu diu que es troba en aquell moment (i potser en el futur la ruta). Opcional. Si és 'false' no es demana ni dibuixa la posició actual (o la ruta). Per defecte és 'true'.",
@@ -880,11 +918,19 @@
 		},
 		"IconaPosicioGPS": {
 			"description": "Interna, no usar. Actualment actua (i si no es posa, en posem una per defecte). És la icona que representa el lloc on es troba el dispositiu. MiraMon es reserva el dret a canviar el comportament per pintar la ruta GPS (sense icona) i eliminar aquesta entrada.",
-			"$ref": "#/definitions/icona" 
+			"oneOf":[{
+				"type": "null"
+			},{
+				"$ref": "#/definitions/icona" 
+			}] 
 		},
 		"IconaEdicio": {
 			"description": "Icona que adoptaran els objectes digitalitzats (generalment un GIF o PNG). Opcional",
-			"$ref": "#/definitions/icona"
+			"oneOf":[{
+				"type": "null"
+			},{
+				"$ref": "#/definitions/icona" 
+			}]
 		},
 		"FuncioIconaEdicio": {
 			"description": "Nom de la funció que s'executa quan s'insereix un objecte digitalitzat. Opcional",
@@ -897,7 +943,8 @@
 		"IconaValidacio": {
 			"description": "Nom del fitxer de la icona que es posa al lloc del clic a la vista en un procés de validació de coordenades (generalment un GIF o PNG). Opcional",
 			"type": ["null", "string"],
-			"format": "uri"
+			"format": "uri-reference",
+			"contentMediaType": "image/*"
 		},		
 		"StoryMap": {
 			"type": ["null", "array"],
@@ -912,10 +959,11 @@
 					"src":{
 						"description": "Adreça i nom del fitxer que conté la imatge petita (thumbnail) que representa la història en format JPEG, PNG... Opcional",
 						"type": "string",
-						"format": "uri"
+						"format": "uri-reference",
+						"contentMediaType": "image/*"
 					},
 					"url": {
-						"description": "Adreça i nom del fitxer que conté el relat (storymap) en format HTML. Els relats poden contenir elements (tags) html amb atributs que controlen el mapa. Aquests són els atributs possibles (algunes comentes han de ser dobles però no ho puc posar aquí):   (1) data-mm-center='{'x': `number`, 'y': `number`}'  (2) data-mm-zoom=`number`   (3)   data-mm-crs=`crs_name` (4) data-mm-time='{'year': `number`..., 'second': `number`}'  (5) data-mm-layers='`IdCapa1`,`IdCapa2`,...'   (6) data-mm-styles='`styleId1`,`styleId2`...',    (7) data-mm-sels='{'ly': `NomCapa`, 'q': `FormulaConsulta`, 'id': `IdEstilNou`}, '{'ly': , 'q': , 'name': }, ...' (si la `FormulaConsulta` necessita cometes aquestes poden ser una dieresis (¨))  (8) data-mm-diags={'ly': '`IdCapa1`', 'stl': '`IdStyle1`', 'type': '`veure diagrama.tipus`', 'stat': '`veure diagrama.stat`', 'order': '`veure diagrama.order`'}, {'ly': , 'style': , 'type': , 'stat': , 'order': }, ... (es tanquen tots els diagrames no indicats i si no hi ha el paramentre data-mm-diags, es tanquen tots els histogrames; IdCapa* ha de ser una capa d'arrays binaris) (6) data-mm-extradims={'ly': , 'dims': {`clau`: `valor`}}, {'ly': , 'dims': {`clau`: `valor`, `clau2`: `valor2`}}, ... Es també possible posar botons que tinguin onClick='ExecuteDataMMAttributes('data-mm-center', '{'x': `number`, 'y': `number`}', ...)",
+						"description": "Adreça i nom del fitxer que conté el relat (storymap) en format HTML. Els relats poden contenir elements (tags) html amb atributs que controlen el mapa. Aquests són els atributs possibles (algunes comentes han de ser dobles però no ho puc posar aquí):   (1) data-mm-center='{'x': `number`, 'y': `number`}'  (2) data-mm-zoom=`number`   (3)   data-mm-crs=`crs_name` (4) data-mm-time='{'year': `number`..., 'second': `number`}'  (5) data-mm-layers='`IdCapa1`,`IdCapa2`,...'   (6) data-mm-styles='`styleId1`,`styleId2`...',    (7) data-mm-sels='{'ly': `NomCapa`, 'q': `FormulaConsulta`, 'id': `IdEstilNou`}, '{'ly': , 'q': , 'name': }, ...' (si la `FormulaConsulta` necessita cometes aquestes poden ser una dieresis (¨))  (8) data-mm-diags={'ly': '`IdCapa1`', 'stl': '`IdStyle1`', 'type': '`veure diagrama.tipus`', 'stat': '`veure diagrama.stat`', 'order': '`veure diagrama.order`', 'nom_camp': '`nomAtribut`'}, {'ly': , 'style': , 'type': , 'stat': , 'order': , 'nom_camp': }, ... (es tanquen tots els diagrames no indicats i si no hi ha el paramentre data-mm-diags, es tanquen tots els histogrames; IdCapa* pot ser una capa ràster d'arrays binaris o una capa vectorial; si type és chart_vector, nom_camp és el nom de l'atribut) (6) data-mm-extradims={'ly': , 'dims': {`clau`: `valor`}}, {'ly': , 'dims': {`clau`: `valor`, `clau2`: `valor2`}}, ... Es també possible posar botons que tinguin onClick='ExecuteDataMMAttributes('data-mm-center', '{'x': `number`, 'y': `number`}', ...), data-mm-visibilities='`si`,`semitransparent`'",
 						"$ref": "config_attributes_metaschema.json#/definitions/StringOCadenaLang" 
 					},
 					"EnvTotal": {
@@ -977,6 +1025,7 @@
 							"oneOf":[
 								{
 									"type": "object",
+									"required": ["nom", "cardin"],
 									"properties": {
 										"nom":	{ 
 											"description": "Nom i la descripció del paràmetre WCS",
@@ -998,6 +1047,7 @@
 								},
 								{
 									"type": "object",
+									"required": ["nom", "cardin"],
 									"properties": {
 										"nom":	{ 
 											"description": "Nom i la descripció del paràmetre WCS",
@@ -1019,13 +1069,14 @@
 								},
 								{
 									"type": "object",
+									"required": ["nom", "cardin"],
 									"properties": {
 										"nom":	{ 
 											"description": "Nom i la descripció del paràmetre WCS",
 											"$ref": "#/definitions/nomDescripcio"
 										},
 										"cardin": {
-											"description": "La ardinalitat del paràmetre GetCoverage és i (es representarà com un rectangel editable per posar un número dins d'un interval)",
+											"description": "La cardinalitat del paràmetre GetCoverage és i (es representarà com un rectangle editable per posar un número dins d'un interval)",
 											"enum": ["i"]
 										},
 										"valors": {
@@ -1115,7 +1166,7 @@
 		},
 		"capesDeServei": {
 			"description": "Array de serveis que el navegador intentarà convertir en capes en iniciar",
-			"type": "array",
+			"type": ["array","null"],
 			"items": {
 				"type": "object",
 				"properties": {									
@@ -1126,7 +1177,7 @@
 							"servidor": { 
 								"description": "Adreça i nom del servidor. Si és null s'agafa el ServidorLocal.",
 								"type": ["string", "null"],
-								"format": "uri"
+								"format": "uri-reference"
 							},
 							"versio": { 
 								"description": "Versió en que es faran les peticions OWS per aquesta capa. Si és null s'agafa VersioServidorLocal",
@@ -1300,9 +1351,9 @@
 				"type": "object",
 				"properties": {									
 					"servidor": { 
-						"description": "Adreça i nom del servidor per aquesta capa. Si és null s'agafa el ServidorLocal. Si no existeix servidor (la propietat és undefined) i el 'model' és 'vector' vol dir que els objectes estan definits directament al 'objectes' i no es demanen a cap servidor. Si 'tipus' és 'TipusHTTP_GET', apunta directament a una url amb el fitxer de les dades (que pot ser un GeoTIFF o un GeoJSON o un CSV o és null si hi ha un CSV per cada un dels objectes ); i en aquest cas, si el 'model' és 'raster' i el fitxer és diferent per a cada 'valors' és només la primera part del path i la segona part està escrita a 'valors[].url'",
+						"description": "Adreça i nom del servidor per aquesta capa. Si és null s'agafa el ServidorLocal. Si no existeix servidor (la propietat és undefined) i el 'model' és 'vector' vol dir que els objectes estan definits directament al 'objectes' i no es demanen a cap servidor. Si 'tipus' és 'TipusHTTP_GET', apunta directament a una url amb el fitxer de les dades (que pot ser un GeoTIFF, un GeoJSON, un JPEG, un PNG, un HEIF o un CSV o és null si hi ha un CSV per cada un dels objectes); i en aquest cas, si el 'model' és 'raster' i el fitxer és diferent per a cada 'valors' és només la primera part del path i la segona part està escrita a 'valors[].url'. Si el tipus és 'TipusDGGS_DBF' apunta a un catàleg DBF.",
 						"type": ["string", "null"],
-						"format": "uri"
+						"format": "uri-reference"
 					},
 					"versio": { 
 						"description": "Versió en que es faran les peticions OWS per aquesta capa. Si és null s'agafa VersioServidorLocal",
@@ -1349,7 +1400,7 @@
 								"type": "string"
 							},
 							"nomCampGeometria": {
-								"description": "Informació que ens permet obtenir la geometria dels objectes de la capa. Potser de tipus string si conté el nom del camp del CSV que conté la geometria en format WKT, o tipus TipusCampGeoCoordPunt, si conté els noms dels camps X i Y que contenen les coordenades X i Y si la geometria és de tipus punt, o tipus TipusCampGeoFitxer el nom de la capa en GEOJSON o en WFS que conté la geometria i el camp identitat que ens permet relacionar la geometria amb els atributs. (aquest darrer tipus PENDENT de implementar",
+								"description": "Informació que ens permet obtenir la geometria dels objectes de la capa. Potser de tipus string si conté el nom del camp del CSV que conté la geometria en format WKT, o tipus TipusCampGeoCoordPunt, si conté els noms dels camps X i Y que contenen les coordenades X i Y si la geometria és de tipus punt, o tipus TipusCampGeoFitxer el nom de la capa en GEOJSON o en WFS que conté la geometria i el camp identitat que ens permet relacionar la geometria amb els atributs. (El darrer tipus PENDENT de implementar)",
 								"oneOf":[{
 									"type": "null"
 								},{
@@ -1363,7 +1414,7 @@
 						}
 					},
 					"access": { 
-						"description": "Indica que algunes 'request' estan protegides per autentificació (per accessToken).",
+						"description": "Indica que algunes 'request' estan protegides per autentificació (per accessToken o per autentificació bàsica).",
 						"$ref": "#/definitions/access"
 					},
 					"model": {
@@ -1399,8 +1450,7 @@
 						"type": ["array", "null"],
 						"items": {
 							"description": "Sistema de referència en que la capa està disponible",
-							"type": "string",
-							"format": "uri"
+							"type": "string"
 						}
 					},
 					"objLimit": {
@@ -1408,39 +1458,112 @@
 						"type": "number"
 					},
 					"CRSgeometry": { 
-						"description": "CRS en que es demanaran les geometries al servidor (o que ja estan escrites en les features de la capa). Només pel model vector i pels ràster en format TIFF (COG). Opcional; si no s'indica s'adopta el del primer mapa de situació.",
-						"type": ["string", "null"],
-						"format": "uri"
+						"description": "CRS en que es demanaran les geometries al servidor (o que ja estan escrites en les features de la capa). Només pel model vector i pels ràster en format TIFF (COG) o TipusHTTP_GET en format JPEG, PNG o HEIF. Opcional; si no s'indica s'adopta el del primer mapa de situació.",
+						"type": ["string", "null"]
+					},
+					"VistaCapaTiled":{
+						"description": "Interna; no usar. Estat de tessel·lació ràster de la capa per a la vista actual. El navegador la crea i l'actualitza en temps d'execució (CompletaDefinicioCapa / OmpleMatriuVistaCapaTiled) per capes TipusWMS_C, TipusWMTS_*, TipusOAPI_MapTiles o imatges amb tessel·lació interna (p.ex. HEIF). Serveix per saber quines tessel·les demanar i a quina resolució, com desplaçar/retallar la capa a la vista i, en consulta, quin píxel de quina tessel·la correspon al clic. No s'ha d'especificar a config.json.",
+						"type": ["object", "null"],
+						"properties": {
+							"TileMatrix": {
+								"description": "Referència al TileMatrix actiu (nivell de zoom de tessel·lació més adequat a la vista). És un element de capa.TileMatrixSet[].TileMatrix; null si no n'hi ha cap d'aplicable.",
+								"oneOf":[{
+									"type": "null"
+								},{
+									"$ref": "#/definitions/tileMatrix" 
+								}]
+							},
+							"ITileMin": {
+								"description": "Índex mínim de columna (TileCol) de la matriu de tessel·les que cobreix l'envolupant de la vista.",
+								"type": "number",
+								"multipleOf": 1
+							},
+							"ITileMax": {
+								"description": "Índex màxim de columna (TileCol) de la matriu de tessel·les que cobreix l'envolupant de la vista.",
+								"type": "number",
+								"multipleOf": 1
+							},
+							"JTileMin": {
+								"description": "Índex mínim de fila (TileRow) de la matriu de tessel·les que cobreix l'envolupant de la vista.",
+								"type": "number",
+								"multipleOf": 1
+							},
+							"JTileMax": {
+								"description": "Índex màxim de fila (TileRow) de la matriu de tessel·les que cobreix l'envolupant de la vista.",
+								"type": "number",
+								"multipleOf": 1
+							},
+							"dx": {
+								"description": "Desplaçament horitzontal en píxels de la vista: offset entre l'origen de la capa tessel·lada (vora de la tessel·la ITileMin) i MinX de la vista. S'usa per moure/retallar la layer i per localitzar el píxel dins la tessel·la en consulta.",
+								"type": "number",
+								"multipleOf": 1
+							},
+							"dy": {
+								"description": "Desplaçament vertical en píxels de la vista: offset entre l'origen de la capa tessel·lada (vora de la tessel·la JTileMin) i MaxY de la vista. S'usa per moure/retallar la layer i per localitzar el píxel dins la tessel·la en consulta.",
+								"type": "number",
+								"multipleOf": 1
+							},
+							"tipus_costat": {
+								"description": "Relació entre el costat del TileMatrix escollit i el CostatZoomActual de la vista. Omplert per OmpleMatriuVistaCapaTiled. Si no és 'exacte', la capa es reescala (CSS transform scale) per encaixar a la vista.",
+								"oneOf": [
+									{ "type": "null" },
+									{ "enum": ["exacte", "per_sota", "per_sobre", "no_trobat"] }
+								]
+							}
+						}
 					},
 					"tileMatrixSetGeometry": {
-						"description": "Definició de la tesselació vectorial (TileMatrixSet) per a les peticions vectorials al servidor. Opcional. Només n'hi haurà un amb el 'CRSgeometry'. Només aplica quan el 'model' és 'vector'.",
+						"description": "Definició de la tesselació vectorial (TileMatrixSet) per a les peticions vectorials al servidor. Només n'hi haurà un amb el 'CRSgeometry'. Només aplica quan el 'model' és 'vector'. Quan el tipus és 'TipusDGGS_DBF' esdevé obligatòri.",
 						"type": ["object", "null"],
 						"properties": {	
 							"atriObjNumerics": {
-								"description": "Array que descriu les propietats dels objectes de tipus numèric (definits a tileMatrix com a 'objNumerics' i obtinguts dinàmicament). Hi haurà el nom del camp que serà usat per crear els 'objNumerics' i per simbolitzar la font d'aquests objectes. Si no s'indica res, es crearà automàticament amb el nom '__nObjsTessella'",
+								"description": "Array que descriu les propietats dels objectes de tipus numèric (definits a tileMatrix com a 'objNumerics' i obtinguts dinàmicament). Hi haurà el nom del camp que serà usat per crear els 'objNumerics' i per simbolitzar la font d'aquests objectes. Si no s'indica res, es crearà automàticament amb el nom '__nObjsTessella'. Només aplica quan hi ha 'objLimit'.",
 								"$ref": "#/definitions/descripcioAtributs"			
+							},		
+							"cellType": {
+								"description": "Només aplica quan la capa és tipus 'TipusDGGS_DBF'. La capa està tessel·lada segons un tileMatrixSet, però els objectes no són ben bé vectors sinó que són cel·les que segueixen un DGGS concret, el definit per 'cellType' i el que rebrem del servidor serà identificador de cel·les que després es transformaran en objectes vectorials que es desaran a tileMatrix.objectes",
+								"$ref": "#/definitions/cellType"																				
+							},
+							"cellIdAttribute": {
+								"description": "Nom del attribute que conté el cellId d'una cel·la concreta",
 							},			
+							"optimSol": {
+								"description":"Només aplica quan la capa és tipus 'TipusDGGS_DBF'. Indica que es vol o no optimitzar les sol·licituds o peticions de tessel·les i fer-ho agrupadament per files ('rows') o per columnes('cols'), enlloc de tessel·la a tessel·la ('no'). Si val 'rows' vol dir que per cada columna demanaré totes les files contingues. si val 'cols' vol dir que per cada fila demanaré totes les columnes contingues",
+								"enum": [ "no", "rows", "cols"]								
+							},
 							"tileMatrix":  {
-								"description": "Array de tileMatrix amb els paràmetres de tessel·lació.",
+								"description": "Array de tileMatrix amb els paràmetres de tessel·lació i els objectes del tileMatrix, ja siguin numèrics o els objectes de la capa en sí. CORREGIR: a partir d'ara no crec que sigui així: Si la capa no té 'ObjLimit' només n'hi haurà un, sinó se'n crearan de manera paral·lela als nivells de zoom de la capa fins que totes les tessel·les continguin objectes i no només el nombre d'objectes inclosos.",
 								"allOf": [
 									{ 	"$ref": "#/definitions/tileMatrix"},
 									{
 										"properties": {
 											"objNumerics" : 
 											{ 	
-												"description": "Interna No usar. Array d'objectes amb el nombre d'objectes de cada una de les tessel·les del tileMatrix que ha estat sol·licitada i que conté un nombre d'objectes superior al límit per tessel·la.",								
+												"description": "Interna No usar. Array d'objectes amb el nombre d'objectes de cada una de les tessel·les del tileMatrix que ha estat sol·licitada i que conté un nombre d'objectes superior al límit per tessel·la. Només aplica quan hi ha 'objLimit'.",								
+												"$ref": "metadata-schema.json#/definitions/featureCollection"
+											},
+											"objectes": {
+												"description": "Interna No usar. Array d'objectes del tileMatrix, això reemplaça l'array d'objectes generals. Només implementat per 'TipusDGGS_DBF'. En la resta de casos s'usa l'array general o l'array de cel·les",					
 												"$ref": "metadata-schema.json#/definitions/featureCollection"
 											}
 										}
-									}		
+									}
 								]									
 							},	
 							"tilesSol": {
-								"description": "Interna; no usar. Array de tiles sol·licitats. Si la capa no té 'ObjLimit' només n'hi haurà un, sinó se'n crearan de manera paral·lela als nivells de zoom de la capa fins que totes les tessel·les continguin objectes i no només el nombre d'objectes inclosos.",								
+								"description": "Interna; no usar. Array de tiles sol·licitats.",								
 								"type": ["array", "null"],
 								"items": {																		
 									"type": "object",
-									"properties": {										
+									"properties": {		
+										"tileMatrixId": {
+											"description": "Identificador del TileMatrix",								
+											"type": "number"
+										},
+										"costat": {
+											"description": "En desus aquí. Costat de píxel (nivell de zoom) del TileMatrix.",
+											"type": "number"
+										},
 										"iTile": {											
 											"description": "Índex de tessel·la en l'eix de les x.",								
 											"type": "number"
@@ -1448,11 +1571,7 @@
 										"jTile": {											
 											"description": "Índex de tessel·la en l'eix de les y.",								
 											"type": "number"
-										},
-										"costat": {
-											"description": "Costat de píxel (nivell de zoom) del TileMatrix.",
-											"type": "number"
-										},
+										},										
 										"nombreObjectes": {
 											"description": "Nombre d'objectes de la tessel·la. -1 indica desconegut.",								
 											"type": "number"
@@ -1463,7 +1582,7 @@
 						}
 					},
 					"TileMatrixSet":{
-						"description": "Descripció de les TileMatrixSet suportades per la capa o null si la capa no és WMTS. Només aplica quan el 'model' és 'raster'.",
+						"description": "Descripció de les TileMatrixSet suportades per la capa quan és 'WMTS', 'TipusOAPI_MapTiles' o, 'TipusHTTP_GET' i 'image/heif' amb tessel·les internes, en la resta de casos és null. Només aplica quan el 'model' és 'raster'.",
 						"type": ["array", "null"],
 						"items": {
 							"description": "Descripció i paràmetres de la TileMatrixSet",
@@ -1475,12 +1594,12 @@
 								},
 								"CRS": { 
 									"description": "Sistema de referència del TileMatrixSet",
-									"type": "string",
-									"format": "uri"
+									"type": "string"
 								},
 								"URLTemplate": { 
 									"description": "Plantilla URL de la capa WMTS REST. Deixeu-ho a null en els altres casos",
-									"type": ["string", "null"]
+									"type": ["string", "null"],
+									"format": "uri-template"
 								},
 								"TileMatrix":  {
 									"description": "Array de tileMatrix amb la seva descripció i paràmetres de tessel·lació",
@@ -1494,13 +1613,8 @@
 						"type": ["object", "null"],
 						"properties": {			
 							"cellType": {
-								"description": "Indicates the type of algorithm used for the cells. For example, geohash...",
-								"oneOf":[{
-									"type": "null"
-								},{
-									"enum": ["GeoHash"]
-								}]														
-							},		
+								"$ref": "#/definitions/cellType"																				
+							},	
 							"zoneLevels":{
 								"description": "Levels contained in the tessellation",
 								"type": "array",
@@ -1522,29 +1636,24 @@
 											"minimum": 0
 										},
 										"cells": {
-											"description": "Interna No usar. Array d'objectes amb l'envolupant de la zona, i amb les propietats de la zona, que són el zoneId i els valors de les estadístiques per cada una de les propietats.",					"$ref": "#/definitions/featureCollection"
+											"description": "Interna No usar. Array d'objectes amb la geometria de la zona, i amb les propietats de la zona, que són el zoneId i els valors de les estadístiques per cada una de les propietats.",					
+											"$ref": "metadata-schema.json#/definitions/featureCollection"
 										},
-										"zones": {
+										"aggregationPeriods": {
+											"description": "Array of aggregation periods (approximately corresponding to temporal resolutions or temporal aggregations) for which observations are available for this zone level. These periods are typically used to compute aggregated values, such as average temperature, at different temporal resolutions (for example, hourly, daily, or monthly) from sensor observations.",
 											"type": "array",
-											"items": {																
+											"items":{
 												"type": "object",
-												"properties": {	
-													"zoneId" : {
-														"description": "Zone identifier for a concrete zoneLevel",
+												"required": ["periode"],
+												"properties": {
+													"periode": {
+														"description": "ISO 8601 duration used by the map browser to build the date array and FlagsData (e.g. 'P1M', 'PT1H').",
+														"type": "string",
+														"format": "duration"
+													},
+													"dggsInterval": {
+														"description": "Token used in STA MultiDatastream filter properties.dggs.interval (e.g. '1year', '1month', '1day', '1hour', '1min'). If omitted it is derived from 'periode' when the layer is loaded.",
 														"type": "string"
-													},													
-													"cell": {
-														"type": "object",
-														"properties": {		
-															"cellId":{
-																"description": "Identifier of a cell within a specific zone",
-																"type": "string"
-															},
-															"statistics":{
-																"description": "Object containing the names of the cell's properties along with their statistics.",
-																"$ref": "#/definitions/statisticsDescription"	
-															}
-														}							
 													}
 												}
 											}
@@ -1622,11 +1731,15 @@
 								"url": {
 									"description": "Si cada valor està contingut en un fitxer diferent, part final del nom del fitxer llegit amb TipusHTTP_GET que es concatena amb 'servidor'. Només aplica per TIFF. Es substitueix automàticament {time} per la data (YYYYMMDD) i {time?f=ISO} per la data (YYYY-MM-DDTHH:MM:SSZ) per permetre llegir una capa multitime. Opcional. Si no s'indica es fa servir 'servidor' sense afegir res",
 									"type": ["string", "null"],
-									"format": "uri"
+									"format": "uri-reference"
 								},
 								"iBand": {
-									"description": "Index de banda dins d'un fitxer llegit amb TipusHTTP_GET. Només aplica per TIFF. Opcional. El valor per defecte és 0. Normalment no s'indica si s'ha indicat 'url'",
+									"description": "Índex de banda dins d'un fitxer llegit amb TipusHTTP_GET. Només aplica per TIFF. Opcional. El valor per defecte és 0. Normalment no s'indica si s'ha indicat 'url'",
 									"type": "number"
+								},
+								"tiledBuffer":{
+									"descripttion": "pendent de definir",
+									"type": "array"
 								},
 								"arrayBuffer": {
 									"description": "INTERN: s'afegeix programaticament en carregar l'array binari de valors de la vista principal",
@@ -1685,24 +1798,21 @@
 								},
 								"i_capa": { 
 									"description": "INTERN: s'afegeix programaticament si la banda ve d'una altra capa en un estil tipus 'calcul'",
-									"type": "number",
-									"minimum": 0,
-									"multipleOf": 1									
+									"type": "integer",
+									"minimum": 0									
 								},
 								"i_data": { 
 									"description": "INTERN: s'afegeix programaticament si la banda ve d'una altra data en un estil tipus 'calcul'",
-									"type": "number",
-									"minimum": 0,
-									"multipleOf": 1									
+									"type": "integer",
+									"minimum": 0								
 								},
 								"i_valor": { 
 									"description": "INTERN: s'afegeix programaticament si la banda usa una altra banda en un estil tipus 'calcul'",
-									"type": "number",
-									"minimum": 0,
-									"multipleOf": 1
+									"type": "integer",
+									"minimum": 0
 								},
 								"objectes": { 
-									"description": "INTERN: s'afegeix programaticament si la banda ve d'una altra data en un estil tipus 'calcul' on es fa una condició vectorial sobre una capa ràster. Es un 'punter' als objectes de la capa vectorial",
+									"description": "INTERN: s'afegeix programaticament si la banda ve d'una altra data en un estil tipus 'calcul' on es fa una condició vectorial sobre una capa ràster. És un 'punter' als objectes de la capa vectorial",
 									"type": "number",
 									"minimum": 0,
 									"multipleOf": 1									
@@ -1890,7 +2000,7 @@
 								"url": {
 									"description": "Adreça i nom del fitxer que es descarregarà. Es substitueix automàticament {time} per la data (YYYYMMDD) i {time?f=ISO} per la data (YYYY-MM-DDTHH:MM:SSZ) per permetre descàrreges d'una capa multitime i {extension} per l'extensió escrita a FormatDescarregaTot. {DIM?name=} permet indicar el nom d'altres dimensions (guardades a valors[i_valor].param[i]) que es substitueix pel valor actual marcat per capa.estil[capa.i_estil].i_valor o capa.estil[capa.i_estil].FormulaConsulta només si la darrera involucra un sol v[]. Si no hi ha cap paràmetre DIM, s'assumeix que totes les dimensions extra s'empaqueten en un sol fitxer.",
 									"type": "string",
-									"format": "uri"
+									"format": "uri-template"
 								},
 								"format": {
 									"description": "Array d'index de FormatDescarregaTot",
@@ -1910,7 +2020,7 @@
 						"$ref": "metadata-schema.json"
 					},
 					"admitLogEntries": {
-						"description": "The 'capa' admit adding or viewing entries in a logbook (used in the Monalisa project) . Opcional.",
+						"description": "The 'capa' admit adding or viewing entries in a logbook (used in the Monalisa project). Opcional.",
 						"type": "boolean" 
 					},
 					"explanation": 					{
@@ -1957,6 +2067,35 @@
 								"description": "Mostrar descripció de la llegenda", 
 								"type": "boolean"
 							},
+							"DataMostraPeriodes": {
+								"description": "Mostrar les dates-temps en la resolució indicada però amb desplegables separats per les dates i el temps, segons la resolució del període indicat", 
+								"type": "boolean"
+							},
+							"DataMostraBotonsResolucio" : {
+								"description": "Mostrar uns botons de + i - al costat dels selectors de dates que permeten canviar la resolució temporal del selector. Per exemple, per anar de any-mes a any-mes-dia,...", 
+								"type": "boolean"
+							},
+							"DataSelectorPeriodes": {
+								"description": "INTERN: No tocar. S'omple a partir dels períodes actius disponbles per la capa en el zoom actual de visualització, ja que en el cas de STA i celles aquests periodes disponibles poden canviar.", 
+								"type": "object",
+								"properties":{
+									"periodes":{
+										"description": "Array de resolucions temporals o periodes en que està disponible les dates de la capa en el nivell de zoom actual.",
+										"type": "array",
+										"items":{
+											"description": "Un període o resolució temporal definit seguint la ISO 8601 comença sempre per 'P', després hi ha els anys, mesos, dies ('Y': any, 'M': mes, 'W': setmana, 'D': dia) i després el separador de temps indicat per una 'T' i despres les hores, minuts i segons. ('H': hora, 'M': minut, 'S': segon). Per exemple: 'P1Y': indica un any, 'P1M': indica 1 mes, 'P1W': indica una setmana, 'P15D': indica 15 dies, 'PT1M': indica 1 minut.", 							
+											"type": "string",
+											"format": "duration"									
+										}
+									},
+									"i_periode_actual":{
+										"description": "Índex del periode seleccionat actualment",
+										"type": ["number", "null"],
+										"minimum": -1,
+										"multipleOf" : 1
+									}
+								}
+							},
 							"properties": {
 								"description": "Propietats a mostrar al desplegable de dades de la llegenda (p.ex. Qualitat, recobriment...). Opcional", 
 								"type": "array",
@@ -1985,6 +2124,39 @@
 							}
 						}
 					},
+					"dataPeriode":{
+						"description": "Periode que defineix un array de dates en la que la informació està disponible, s'inclou la 'dataIni' i la 'dataFi' i es defineixen les dates intermitges seguint la resolució temporal definida per 'i_periode'. A partir d'això es calcula i s'omple 'data'. 'FlagsData' també es modificat en funció de la resolució del periode (definida per 'i_periode'). Aplica quan el 'model' és 'raster' o quan el 'model' és 'vector' i s'ha definit algun 'atribut' com a 'serieTemporal'.",
+						"type": ["object", "null"],
+						"properties": {
+							"periodes":{
+								"description": "Array de periodes (aprox. resolució temporal) en que està disponible les dates de la capa dins de la 'dataIni' i 'dataFi'. Això permet configurar diversos arrays de dates en diverses resolucions temporals per una capa.",
+								"type": "array",
+								"items":{
+									"description": "Un període o resolució temporal definit seguint la ISO 8601 comença sempre per 'P', després hi ha els anys, mesos, dies ('Y': any, 'M': mes, 'W': setmana, 'D': dia) i després el separador de temps indicat per una 'T' i despres les hores, minuts i segons. ('H': hora, 'M': minut, 'S': segon). Per exemple: 'P1Y': indica un any, 'P1M': indica 1 mes, 'P1W': indica una setmana, 'P15D': indica 15 dies, 'PT1M': indica 1 minut.", 												
+									"type": "string",
+									"format": "duration"									
+								}
+							},
+							"i_periode":{
+								"description": "Índex del periode inicial seleccionat per començar la visualització, indexat des de 0. Podeu indicar i_data negatius on -1 vol dir el darrer",
+								"type": ["number", "null"],
+								"minimum": -1,
+								"multipleOf" : 1
+							},								
+							"dataIni": {
+								"description": "Data inicial del periode",
+								"$ref": "#/definitions/data" 
+							},
+							"dataFi": {
+								"description": "Data final del periode. Si és null, s'agafa la data-hora actual.",
+								"oneOf":[{
+									"type": "null"
+								},{
+									"$ref": "#/definitions/data" 
+								}]
+							}
+						}
+					},
 					"data":	{
 						"description": "Array de dates en la que la informació està disponible. Es fa servir pel paràmetre TIME però també pel vídeo. Aplica quan el 'model' és 'raster' o quan el 'model' és 'vector' i s'ha definit algun 'atribut' com a 'serieTemporal'",
 						"type": ["array", "null"],
@@ -1994,7 +2166,7 @@
 						}
 					},
 					"i_data": { 
-						"description": "Índex de data seleccionada per començar la visualització, indexat des de 0. Podeu indicar i_data negatius on -1 vol dir la darrera data, -2 la penúltima, etc. Només aplica quan el 'model' és 'raster'.",
+						"description": "Índex de data seleccionada per començar la visualització, indexat des de 0. Podeu indicar i_data negatius on -1 vol dir la darrera data, -2 la penúltima, etc.",
 						"type": ["number", "null"],
 						"minimum": -1,
 						"multipleOf" : 1
@@ -2028,7 +2200,7 @@
 										"servidor": {
 											"description": "URL del servei de processos",
 											"type": "string",
-											"format": "uri"
+											"format": "uri-reference"
 										},
 										"versio": { 
 											"description": "Versió del servei de processos",
@@ -2055,7 +2227,7 @@
 								"capa_wps": {
 									"description": "fitxer o url de la capa que s'està visualitzant accessible pel servidor de processos que executarà la operació",
 									"type": "string",
-									"format": "uri"
+									"format": "uri-reference"
 								}
 							}
 						}
@@ -2098,6 +2270,7 @@
 				},
 				{
 					"type": "object",
+					"required": ["URL"],
 					"properties": {
 						"URL":	{ 
 							"description": "URL única o multidiomàtica",
@@ -2107,6 +2280,7 @@
 				},
 				{
 					"type": "object",
+					"required": ["text"],
 					"properties": {
 						"text":	{ 
 							"description": "text únic o multidiomàtic",
@@ -2117,24 +2291,28 @@
 			]
 		},
 		"EnumTipusServidor": {
-			"description": "Tipus de servei suportat per les capes. Mostrar la capa amb TipusWMTS_SOAP només funciona amb FireFox, Opera, etc però no amb IE 7 o inferiors. TipusGoogle_KVP només funciona si el sistema de referència és EPSG:3785 (Web Mercator). El TipusHTTP_GET està pensat per obtenir el fitxer via una URL de cop (o amb HTTP range); de moment se suporta GeoTIFF/COG i GeoJSON. En aquest cas 'servidor' conté la URL completa, i si no està defint s'assumeix que hi ha un fitxer diferent per a cada banda 'valors'",
-			"enum": ["TipusWMS","TipusWMS_C","TipusWMTS_REST","TipusWMTS_KVP","TipusWMTS_SOAP","TipusGoogle_KVP","TipusWFS", "TipusSOS", "TipusSTA", "TipusSTAplus", "TipusOAPI_Maps","TipusOAPI_MapTiles", "TipusOAPI_Features", "TipusHTTP_GET", "TipusOAPI_Coverages"]
+			"description": "Tipus de servei suportat per les capes. Mostrar la capa amb TipusWMTS_SOAP només funciona amb FireFox, Opera, etc però no amb IE 7 o inferiors. TipusGoogle_KVP només funciona si el sistema de referència és EPSG:3785 (Web Mercator). El TipusHTTP_GET està pensat per obtenir el fitxer via una URL de cop (o amb HTTP range); de moment se suporta GeoTIFF/COG, GeoJSON, CSV, JPEG, PNG i HEIF. En aquest cas 'servidor' conté la URL completa, i si no està defint s'assumeix que hi ha un fitxer diferent per a cada banda 'valors'. 'TipusDGGS_DBF' indica que tenim un servidor que apunta a un cataleg.DBF que és un fitxer especial que es prepara amb l'aplicació TiledDGGS i que conté una sèrie de DBF tessel·lat i que els objectes són cel·les d'un DGGS (per tant té com una doble tessel·lació),  a aquests fitxers s'hi accedeix per HTTP GET range.",
+			"enum": ["TipusWMS","TipusWMS_C","TipusWMTS_REST","TipusWMTS_KVP","TipusWMTS_SOAP", "TipusGoogle_KVP","TipusWFS", "TipusSOS", "TipusSTA", "TipusSTAplus", "TipusOAPI_Maps","TipusOAPI_MapTiles", "TipusOAPI_Features", "TipusOAPI_DGGS", "TipusHTTP_GET", "TipusOAPI_Coverages", "TipusDGGS_DBF"]
 		},
 		"access": 
 		{
-			"description": "Indica que algunes 'request' estan protegides per autentificació (per accessToken). Per exemple, en el cas que editable sigui 'si' o 'ara_no', si 'request' i si és 'transaction', llavors l'edició de la capa requereix autentificació. En aquest cas cal incloure al index.htm la llibreria 'hello.js', la 'authen.js' i les 'authen*.js que s'indiquin a tokenType.", 
-			"type": "object",
+			"description": "Indica que algunes 'request' estan protegides per autentificació (per accessToken (oauth), o basicAuth). Per exemple, en el cas que editable sigui 'si' o 'ara_no', si 'request' i si és 'transaction', llavors l'edició de la capa requereix autentificació. Si és bearer, es carrega authenix.js; els altres proveïdors s'indiquen a 'authProviderScripts' o a index.htm.", 
+			"type": ["null","object"],
 			"properties": {
 				"tokenType": {
-					"description": "Nom del servei d'autentificació.", 
-					"enum": ["authenix", "wqems"]
+					"description": "Nom del servei d'autentificació. Pot ser una de les propietats indicades a accessClientId, per exemple 'authenix' o 'wqms'. Si no s'indica res i l'autentificació és bearer, és a dir, per accessToken, s'usa 'authenix' com a valor per defecte", 
+					"type": "string"
+				},
+				"authenticationType": {
+					"description": "Tipus d'autentificació. Per defecte és 'bearer' amb tookens", 
+					"enum": ["basic", "bearer"]
 				},
 				"request": {
 					"description": "Llista de requests que necessiten autentificació", 
 					"type": ["null", "array"],
 					"items": {
 						"description": "Request que necessita autentificació", 
-						"enum": ["transaction", "capabilities", "consultaLink", "map"]
+						"enum": ["transaction", "capabilities", "consultaLink", "map", "coverage"]
 					}
 				}
 			}
@@ -2147,9 +2325,17 @@
 				"y": { "type": "number" }
 			}		
 		},
+		"cellType": {
+			"description": "Indicates the type of algorithm used for the cells. For example, Geohash or H3.... By default is 'H3'",
+			"oneOf":[{
+				"type": "null"
+			},{
+				"enum": ["GeoHash", "H3"]
+			}]		
+		},
 		"tileMatrix": {
-			"description": "Descripció i paràmetres dels TileMatrixs",
-			"type": ["array"],
+			"description": "Descripció i paràmetres dels TileMatrixs. Ordenats amb el número de costat més gran primer.",
+			"type": ["null", "array"],
 			"items": {
 				"description": "Descripció i paràmetres d'un TileMatrix",
 				"type": "object",
@@ -2295,17 +2481,18 @@
 					"properties": {
 						"r": { "type": "integer", "minimum": 0, "maximum": 255},
 						"g": { "type": "integer", "minimum": 0, "maximum": 255},
-						"b": { "type": "integer", "minimum": 0, "maximum": 255}
+						"b": { "type": "integer", "minimum": 0, "maximum": 255},
+						"a": { "type": "number", "minimum": 0,  "maximum": 1}
 					}
 				}
 			]
 		},
 		"paleta": {
-			"description": "Paleta de colors",
+			"description": "Palette of colors",
 			"type": "object",
 			"properties": {
 				"colors": {
-					"description": "Colors de la paleta",
+					"description": "A color from a palette",
 					"type": "array",
 					"minItems": 1,
 					"items": {
@@ -2313,7 +2500,7 @@
 					}
 				},
 				"ramp": {
-					"description": "Palette colors defined by ramps. Internally it will be convered to 'colors'.",
+					"description": "Palette of colors defined by ramps. Internally it will be convered to 'colors'.",
 					"type": "array",
 					"minItems": 2,
 					"items": {
@@ -2321,7 +2508,7 @@
 						"required": ["i_color", "color"],
 						"properties": {
 							"i_color": {
-								"description": "Index of the color in the pallete. It most be bigger than the previous one. It this is the first it sould be 0. If there is a gap with the previous index, in between colors will be linear interpolated",
+								"description": "Index of the color in the palette. It most be bigger than the previous one. It this is the first it sould be 0. If there is a gap with the previous index, in between colors will be linear interpolated",
 								"type": "integer",
 								"minimum": 0
 							},
@@ -2539,7 +2726,8 @@
 						"icona": {
 							"description": "URL del fitxer que fa d'icona (generalment un GIF, PNG o un altres format que el navegador sap pintar com a una imatge",
 							"type": "string",
-							"format": "uri"
+							"format": "uri-reference",
+							"contentMediaType": "image/*"
 						},
 						"ncol": {
 							"description": "Nombre de columnes de la icona",
@@ -2663,7 +2851,7 @@
 					"type": ["string", "null"]
 				},								
 				"nom":	{ 
-					"description": "En el WMS clàssic (i.e. el FormatImatge NO és application/x-img) és el nom de l'estil en el servidor; pot ser null si només n'hi ha un i és el per defecte del servidor. Si el FormatImatge és application/x-img; deixeu-ho a  null",
+					"description": "En el WMS clàssic (i.e. el FormatImatge NO és application/x-img) és el nom de l'estil en el servidor; pot ser null si només n'hi ha un i és el per defecte del servidor. Si el FormatImatge és application/x-img; deixeu-ho a null",
 					"type": ["string", "null"]
 				},
 				"desc":	{ 
@@ -2673,7 +2861,7 @@
 				"definition": {
 					"description": "PENDENT: A URI that defines the observedProperty or the variable represented by this style. Normalment només s'usa en model raster, perquè els vectors ja tenen els attributes que descriuen això, però hi ha casos en que pot tenir sentit, per exemple unes corbes de nivell vectorial. You may find the right definitions in https://qudt.org/2.1/vocab/quantitykind, http://vocabs.lter-europe.net/EnvThes or https://www.eea.europa.eu/help/glossary/eea-glossary.",
 					"type": [ "string", "null" ],
-					"format": "uri"
+					"format": "uri-reference"
 				},
 				"UoM": {
 					"description": "PENDENT: Units of measurement of the variable represented by this style. Formerly refered as 'unitats'",
@@ -2686,7 +2874,7 @@
 				"UoMDefinition": {
 					"description": "PENDENT: A URI that defines the units of measurement of the variable represented by this style. You may find the right definitions in https://qudt.org/2.1/vocab/unit",
 					"type": [ "string", "null" ],
-					"format": "uri"
+					"format": "uri-reference"
 				},
 				"DescItems": { 
 					"description": "Descripció dels ítems de la llegenda. Opcional. Acostuma a servir per representar les unitats. No aplica si hi ha 3 components.",
@@ -2715,11 +2903,14 @@
 								"description": "Fórmula matemàtica igual a la 'FormulaConsulta' però sense referencies a selectors. Interna; No usar.",
 								"type": "string"
 							},
+							"iItem": {
+								"description": "Índex de l'ítem que conté la imatge o que conté la tessel·lació dins d'un fitxer llegit amb 'TipusHTTP_GET'. Només aplica per HEIF.'",
+								"type": "number"
+							},
 							"i_valor": { 
 								"description": "Element de l'array de valors que s'usa. Considerat si hi ha capa.valors i no hi ha 'FormulaConsulta' o 'calcul'. Es proporciona com una alternativa ràpida a la FormulaConsulta equivalent: 'v[{i_valor}]'. El valor per defecte és 0",
-								"type": "number",
-								"minimum": 0,
-								"multipleOf": 1
+								"type": "integer",
+								"minimum": 0
 							},
 							"selector": {
 								"description": "Array de les selectors. Només es pot fer servir si la capa té 'FormulaConsulta' o un 'calcul'. Opcional",
@@ -2820,7 +3011,7 @@
 								"multipleOf" : 1
 							},
 							"estiramentPaleta": {
-								"description": "Valor màxim i mínim del conjunt de valors per estirar la paleta si la llegenda és automàtica i si FormatImatge és application/x-img. L'estirament depèn severament de la FormulaConsulta o pot dependre de la banda seleccionada per i_valor",
+								"description": "Valor màxim i mínim del conjunt de valors per estirar la paleta si la llegenda és automàtica i si FormatImatge és application/x-img o image/heig amb uncC. L'estirament depèn severament de la FormulaConsulta o pot dependre de la banda seleccionada per i_valor",
 								"$ref": "#/definitions/estiramentPaleta" 
 							},											
 							"herenciaOrigen": { 
@@ -2906,7 +3097,6 @@
 				"estilTilesObjNum": {
 					"description" : "Estil de simbolització dels objectes que es generen per mostrar el nombre d'objectes que conté una tessel·la vectorial",
 					"type": "object",
-					"multipleOf": 1,
 					"properties": {									
 						"simbols": {
 							"description": "Simbols o formes pels objectes digitalitzats base i sobrecarregats",
@@ -2940,7 +3130,7 @@
 				},
 				"diagrama": 
 				{
-					"description": "Descriu els diagrames relacionat amb aquest estil de la capa. Es pot fer servir per iniciar el navegador amb diagrames oberts (a la manera dashboard). Quan s'obre un diagrama, s'afegeix programaticament. Aplica tant a charts (histo o pie), vistes3D o matrius de confusió. Només aplica si el 'model' és 'raster'",
+					"description": "Descriu els diagrames relacionats amb aquest estil de la capa. Es pot fer servir per iniciar el navegador amb diagrames oberts (a la manera dashboard) i per demanar-los des d'una story map. Quan s'obre un diagrama, s'afegeix programaticament. Aplica a charts (histo o pie), vistes 3D i matrius de confusió dels ràsters, i als gràfics d'un camp dels vectors (chart_vector). Els recomptes del vector es calculen en obrir la finestra a partir dels objectes de la vista; no es desen a histograma",
 					"type": "array",
 					"items": 
 					{
@@ -2959,8 +3149,14 @@
 									"matriu",
 									"vista3d",
 									"stat",
-									"stat_categ" 
+									"stat_categ",
+									"chart_vector"
 								]
+							},
+							"nom_camp":
+							{
+								"description": "Nom de l'atribut representat. Només aplica si tipus és chart_vector",
+								"type": "string"
 							},	
 							"stat": 
 							{
@@ -3005,7 +3201,7 @@
 							},																	
 							"i_histograma": 
 							{
-								"description": "INTERN: lndex de la vista dins la variable global HistogramaFinestra.vista o Superficie3DFinestra.vista que conté aquest diagrama, comptant des de 0. S'afegeix programaticament en carregar l'array binari de valors per primer cop. És necessari per poder actualitzar-lo",
+								"description": "INTERN: Índex de la vista dins la variable global HistogramaFinestra.vista o Superficie3DFinestra.vista que conté aquest diagrama, comptant des de 0. S'afegeix programaticament en carregar l'array binari de valors per primer cop. És necessari per poder actualitzar-lo",
 								"type": "integer",
 								"minimum": 0
 							}
@@ -3106,36 +3302,41 @@
 				{
 					"description": "Data en JSON",
 					"type": "object",
+					"required": ["year"],
 					"properties": {
 						"year": {
 							"description": "Any",
-							"type": "number",
-							"multipleOf": 1
+							"type": "integer"
 						},
 						"month": {
 							"description": "Mes",
-							"type": "number",
-							"multipleOf": 1
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 12
 						},
 						"day": {
 							"description": "Dia",
-							"type": "number",
-							"multipleOf": 1
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 31
 						},
 						"hour": {
 							"description": "Hora",
-							"type": "number",
-							"multipleOf": 1
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 23
 						},
 						"minute": {
 							"description": "Minut",
-							"type": "number",
-							"multipleOf": 1
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 60
 						},				
 						"second": {
 							"description": "Segon",
 							"type": "number",
-							"multipleOf": 1
+							"minimum": 0,
+							"exclusiveMaximum": 60
 						},
 						"histo": {
 							"description": "Histograma de valors que representa l'escena sencera per aquesta data. Serveix per mostrar algun d'aquest valors en el desplegable de dades de la llegenda. El que es mostra realment es configura a partir de FlagsData.properties. Opcional",

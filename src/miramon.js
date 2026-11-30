@@ -46,32 +46,53 @@ var config_schema_storymap="config-schema.json#/properties/storymap";
 
 function clientFullName() { return clientName+" Navigator v."+VersioToolsMMN.Vers+"."+VersioToolsMMN.SubVers; }
 
+/* Font original : https://stackoverflow.com/questions/950087/how-do-i-include-a-javascript-file-in-another-javascript-file
 
-function IncludeScript(url, late)   //https://stackoverflow.com/questions/950087/how-do-i-include-a-javascript-file-in-another-javascript-file
-{
-	var script = document.createElement("script");  // create a script DOM node
+  NOTA_NJ_19-10-2026: Un <script> creat per JavaScript és "async" (sense ordre) per defecte encara que no se li posi l'atribut async,
+  l'especificació HTML diu que els scripts no inserits pel parser tenen el flag intern "force-async" a true per defecte. 
+  En quan a l'atribut 'defer' sembla que no té cap efecte un un script afegit així, dinàmicament, només té afecte quan
+  l'script és "parser-inserted", és a dir el típic <script> en un document HTML.
 
-	if (late)
+  Per tant, per garantir l'ordre cal fixar explícitament script.async=false.
+  late false o no indicat: s'executa en l'ordre d'inclusió (es descarrega en paral·lel, però s'executa quan li toca).
+  late true: s'executa en segon pla, en l'ordre en que es vagi acabant de descarregar, sense bloquejar els altres scripts.
+  Si l'script ja s'havia inclòs abans (mateixa url), no el torna a carregar.
+  Retorna una promesa que es resol quan l'script s'ha executat, útil per als scripts que es carreguen a demanda i cal esperar. */
+var ScriptsInclosos={};
+function IncludeScript(url, late)
 	{
-		script.setAttributeNode(document.createAttribute("async"));
-		script.setAttributeNode(document.createAttribute("defer"));
-	}
-	script.src = url;  // set its src to the provided URL
+	if (ScriptsInclosos[url])
+		return ScriptsInclosos[url];
 
+	ScriptsInclosos[url]=new Promise(function(resolve, reject) {
+		var script=document.createElement("script");  // create a script DOM node
+		script.async= late ? true: false;
+		script.src=url;  // set its src to the provided URL
+		script.onload=function() { resolve(); };
+		script.onerror=function() {
+			delete ScriptsInclosos[url];
+			reject(new Error("The script \""+url+"\" could not be loaded"));
+		};
 	document.head.appendChild(script);  // add it to the end of the head section of the page (could change 'head' to 'body' to add it to the end of the body section instead). Ja ho he fet.
+	});
+	return ScriptsInclosos[url];
 }
 
 IncludeScript("tools1.js");
+IncludeScript("auth.js");
 IncludeScript("canviprj.js");
 IncludeScript("ctipica.js");
 IncludeScript("consult.js");
 IncludeScript("consola.js");
 IncludeScript("imgrle.js");
 IncludeScript("imgtiff.js");
+IncludeScript("imgheif.js", true);
 IncludeScript("geomet.js");
 IncludeScript("ngeohash.js");
+IncludeScript("h3-js.js");  // Extret de https://github.com/uber/h3-js
 IncludeScript("papaparse.min.js"); // Extret de https://www.papaparse.com/
 IncludeScript("wicket.js"); // Extret de : https://github.com/arthur-e/Wicket
+IncludeScript("dbf-range.js");
 IncludeScript("vector.js");
 IncludeScript("paletes.js");
 IncludeScript("capavola.js");
@@ -115,6 +136,7 @@ IncludeScript("vis.min.js", true);
 
 IncludeScript("md5.min.js", true);
 IncludeScript("websubhook.js", true);
+
 
 
 IncludeScript("msg.js", true);
@@ -486,7 +508,7 @@ var cdns=[], i_capa;
 			cdns.push("_", capa.format);	
 	}
 	return cdns.join("");	
-}// Fi de DonaTextIdentificatiuCapa()
+}
 
 function DonaTextIdentificatiuCapaPerIdHash(capa)
 {
@@ -566,11 +588,83 @@ function GeneraUIDCapa(capa)
 	}
 }
 
+function OrdenacioPeriodeDescendent(p1,p2){
+	p1=DonaTextPeriodeISO(p1);
+	p2=DonaTextPeriodeISO(p2);
+	var d2=parseDurationISO8601(p2), d1=parseDurationISO8601(p1);
+	if(!p1 && !p2)
+		return 0;
+	if(!p1)
+		return 1;
+	if(!p2)
+		return -1;
+	var s2=DonaValorAproxDuracioEnSegons(d2), s1=DonaValorAproxDuracioEnSegons(d1);
+	if ( s1 > s2) return -1;
+	if ( s1 < s2 ) return 1;
+	return 0;
+}
+
+/*
+function AfegeixPeriodesADestiSiCal(pDesti, pOrigen, i_periode)
+{
+	var i=0, j=0, comp;
+
+    while (j < pOrigen.length)
+    {
+        while (i < pDesti.length)
+		{
+			comp = OrdenacioPeriodeDescendent(pDesti[i], pOrigen[j]);
+			if(comp<0){
+				i++;
+			}
+			else if(comp==0 && pDesti[i].toUpperCase()==pOrigen[j].toUpperCase())
+            {
+				// Tinc el mateix valor però podria ser que no fossin exactament iguals, comparo els textos
+				// és a dir, compara amb això "P1D" i no amb l'aproximació del temps.
+				i++;
+				j++;
+			}
+			else //if (comp>0) || quan comp==0 però comparant els textos és diferent
+			{
+				pDesti.splice(i, 0, pOrigen[j]);
+
+				if (i <= i_periode)
+					i_periode++;
+				i++;
+				j++;
+			}
+		}
+        if (i == pDesti.length)  // He arribat a final de destí, afegeixo totes les duracions d'origen que faltin al final de destí
+        {
+            while (j < pOrigen.length)
+                pDesti.push(pOrigen[j++]);
+			return i_periode;
+        }
+    }
+    return i_periode;
+}*/
+
+function NormalitzaArrayAggregationPeriods(periodes)
+{
+	var i;
+	if(!periodes || !periodes.length)
+		return periodes;
+	for(i=0; i<periodes.length; i++)
+	{
+		if(periodes[i] && periodes[i].periode && !periodes[i].dggsInterval)
+			periodes[i].dggsInterval=DonaIntervalDGGSDesDePeriodeISO(periodes[i].periode);
+	}
+	periodes.sort(OrdenacioPeriodeDescendent);
+	return periodes;
+}
+
 function CompletaDefinicioCapa(capa, capa_vola)
 {	
 	GeneraUIDCapa(capa);
 	var tipus=DonaTipusServidorCapa(capa);
 	
+	if(capa.access && !capa.access.authenticationType)
+		capa.access.authenticationType="bearer"; // si no hi ha res omplo amb el tipus per defecte quan hi ha access
 	//Càlcul de la envolupant el·lipsoidal
 	if (capa.EnvTotal && capa.EnvTotal.EnvCRS)
 		capa.EnvTotalLL=DonaEnvolupantLongLat(capa.EnvTotal.EnvCRS, capa.EnvTotal.CRS);
@@ -616,6 +710,42 @@ function CompletaDefinicioCapa(capa, capa_vola)
 		if (!capa.DescVideo)
 			capa.DescVideo=JSON.parse(JSON.stringify(capa.desc));
 	}
+	// Periodes i  ZoneLevel i duracions
+	
+	//Ordeno les duracions de més a menys si n'hi ha
+	if(capa.dataPeriode && capa.dataPeriode.periodes)
+		capa.dataPeriode.periodes.sort(OrdenacioPeriodeDescendent);
+		
+	var hihaPeriode=false;
+	if(capa.cellZoneLevelSet && capa.cellZoneLevelSet.zoneLevels)
+	{
+		for(j=0; j<capa.cellZoneLevelSet.zoneLevels.length; j++)
+		{
+			if(capa.cellZoneLevelSet.zoneLevels[j].aggregationPeriods){
+				NormalitzaArrayAggregationPeriods(capa.cellZoneLevelSet.zoneLevels[j].aggregationPeriods);
+				if(!hihaPeriode) hihaPeriode=true;
+			}
+		}
+	}
+	/*
+	// Comprovo que les duracions del cellZoneLevelSet estiguin a dins de les duracions generals de la capa i si cal les afegeix-ho
+	if(capa.dataPeriode && capa.dataPeriode.periodes && (tipus=="TipusSTA" || tipus=="TipusSTAplus") && 
+		capa.origenAccesObjs==origen_CellsFeaturesOfInterest && capa.cellZoneLevelSet && capa.cellZoneLevelSet.zoneLevels)
+	{
+		for(var i=0;i<capa.cellZoneLevelSet.zoneLevels.length;i++)
+		{
+			var zoneLevel=capa.cellZoneLevelSet.zoneLevels[i];
+			if(zoneLevel.aggregationPeriods)
+			{
+				capa.dataPeriode.i_periode=AfegeixPeriodesADestiSiCal(capa.dataPeriode.periodes, zoneLevel.aggregationPeriods, capa.dataPeriode.i_periode);
+			}
+		}
+	}
+	*/
+	
+	// Creo l'array de dates a partir de les duracions
+	if(capa.dataPeriode)
+		CreaDatesDeDataPeriodeCapa(capa, true);	
 
 	if (capa.data && capa.data.length)
 	{
@@ -634,6 +764,14 @@ function CompletaDefinicioCapa(capa, capa_vola)
 		if (!capa.FlagsData)
 			capa.FlagsData=flagdata;
 	}
+	if(hihaPeriode && capa.dataPeriode && capa.dataPeriode.periodes){
+		if(!capa.FlagsData)
+			capa.FlagsData={};
+		capa.FlagsData.DataMostraPeriodes=true;
+		capa.FlagsData.DataMostraBotonsResolucio=true;
+		AjustaPeriodeTemporalCapaAlZoomSiCal(capa);
+	}
+	
 	if(capa.dataMinima)
 	{
 		var s=capa.dataMinima;
@@ -642,8 +780,7 @@ function CompletaDefinicioCapa(capa, capa_vola)
 			capa.dataMinima={};
 			OmpleDataJSONAPartirDeDataISO8601(capa.dataMinima, s);
 		}
-	}
-	
+	}	
 	if(capa.dataMaxima)
 	{
 		var s=capa.dataMaxima;
@@ -655,20 +792,22 @@ function CompletaDefinicioCapa(capa, capa_vola)
 	}
 
 	
-	if (tipus=="TipusWMS_C" || tipus=="TipusWMTS_REST" || tipus=="TipusWMTS_KVP" || tipus=="TipusWMTS_SOAP" || tipus=="TipusOAPI_MapTiles"/*|| tipus=="TipusGoogle_KVP"*/)
+	if (tipus=="TipusWMS_C" || tipus=="TipusWMTS_REST" || tipus=="TipusWMTS_KVP" || tipus=="TipusWMTS_SOAP" || tipus=="TipusOAPI_MapTiles" || EsCapaImatgeTessellacioInterna(capa) /*|| tipus=="TipusGoogle_KVP"*/)
 	{
 		capa.VistaCapaTiled={"TileMatrix": null, "ITileMin": 0, "ITileMax": 0, "JTileMin": 0, "JTileMax": 0, "dx": 0, "dy": 0};
 	}
 
 	if (tipus=="TipusWFS" || tipus=="TipusOAPI_Features" || tipus=="TipusSOS" || tipus=="TipusSTA" || tipus=="TipusSTAplus" ||
-		(tipus=="TipusHTTP_GET" && (capa.FormatImatge=="application/geo+json" || capa.FormatImatge=="text/csv")) || 
+		(tipus=="TipusHTTP_GET" && (capa.FormatImatge=="application/geo+json" || capa.FormatImatge=="text/csv") || tipus=="TipusDGGS_DBF") || 
 		(capa.objectes && capa.objectes.features))
 		capa.model=model_vector;
 	
 	if(tipus=="TipusSTA" || tipus=="TipusSTAplus")
 	{
 		if(!capa.origenAccesObjs)
-			capa.origenAccesObjs=origen_FeaturesOfInterest;		
+			capa.origenAccesObjs=origen_FeaturesOfInterest;	
+		if (capa.cellZoneLevelSet && !capa.cellZoneLevelSet.cellType)
+			capa.cellZoneLevelSet.cellType="H3";
 	}
 	
 	CompletaDescarregaTotCapa(capa);
@@ -1286,7 +1425,8 @@ function CanviaIdioma(s)
 		else
 			IniciaStoryMap(indexStoryMapActiu);
 	}
-} // Fi function CanviaIdioma()
+	TancaTotsElsHistogramaFinestra();
+} 
 
 
 /*
@@ -1318,13 +1458,10 @@ function ComprovaDisponibilitatIdiomaPreferit()
 		}
 		return idiomaTrobat ? mmnIdiom : defaultLanguage
 	}
-	else
-	{
 		return defaultLanguage;
 	}
-} // Fi function ComprovaDisponibilitatIdiomaPreferit()
 
-function DonaIndexNivellZoom(costat)
+function DonaIndexNivellZoom(costat)  // Aquesta funció està dissenyada per no haver de comprovar el retorn
 {
 	for (var i=0; i<ParamCtrl.zoom.length; i++)
 	{
@@ -1333,6 +1470,7 @@ function DonaIndexNivellZoom(costat)
 	}
 	return 0;
 }
+
 
 /*Dona el costat de píxel igual o immediatament inferior al demanat o -1.
 function DonaIndexNivellZoomFloor(costat)
@@ -1427,6 +1565,39 @@ function DonaIndexTileMatrix(i_capa, i_tile_matrix_set, costat)
 	return -1;
 }
 
+function DonaIndexTileMatrixMesProper(i_capa, i_tile_matrix_set, costat)
+{
+	var i, tms=ParamCtrl.capa[i_capa].TileMatrixSet[i_tile_matrix_set];
+	for (i=0; i<tms.TileMatrix.length; i++)
+	{
+		if (tms.TileMatrix[i].costat>costat*0.9999 && tms.TileMatrix[i].costat<costat*1.0001)
+			return {index: i, tipus: "exacte"};
+	}
+	if(EsCapaImatgeTessellacioInterna(ParamCtrl.capa[i_capa]))
+	{
+		var costat_per_sobre=+1e300, costat_per_sota=-1e300, i_proper_per_sobre=-1, i_proper_per_sota=-1;
+		for(i=0; i<tms.TileMatrix.length; i++)
+		{
+			if (costat_per_sobre > tms.TileMatrix[i].costat && tms.TileMatrix[i].costat > costat)
+			{
+				costat_per_sobre=tms.TileMatrix[i].costat;
+				i_proper_per_sobre=i;
+			}
+			if (costat_per_sota < tms.TileMatrix[i].costat && tms.TileMatrix[i].costat < costat)
+			{
+				costat_per_sota=tms.TileMatrix[i].costat;
+				i_proper_per_sota=i;
+			}
+		}
+		if(i_proper_per_sota!=-1)
+			return {index: i_proper_per_sota, tipus: "per_sota"};
+		
+		if(i_proper_per_sobre!=-1)
+			return {index: i_proper_per_sobre, tipus: "per_sobre"};
+		
+	}	
+	return {index: -1, tipus: "no_trobat"};
+}
 
 function GuardaVistaPrevia()
 {
@@ -1742,6 +1913,12 @@ function NetejaParamCtrl(param_ctrl, is_local_storage)
 				}
 			}
 		}
+		else if (capa.FormatImatge=="image/heif" )
+		{
+			// Esborro els objectes tiff
+			if(capa.heif)
+				delete capa.heif;
+		}
 		DescarregaSimbolsCapaDigi(capa);
 		if (capa.tileMatrixSetGeometry)
 		{
@@ -1751,6 +1928,8 @@ function NetejaParamCtrl(param_ctrl, is_local_storage)
 				{
 					if(capa.tileMatrixSetGeometry.tileMatrix[i_tm].objNumerics)
 						delete capa.tileMatrixSetGeometry.tileMatrix[i_tm].objNumerics;
+					if(capa.tileMatrixSetGeometry.tileMatrix[i_tm].objectes)
+						delete capa.tileMatrixSetGeometry.tileMatrix[i_tm].objectes;
 				}
 			}
 			if(capa.tileMatrixSetGeometry.tilesSol)
@@ -1795,7 +1974,8 @@ function NetejaParamCtrl(param_ctrl, is_local_storage)
 						var nom_finestra="";
 
 						if (estil.diagrama[i_diagrama].tipus == "chart" ||  estil.diagrama[i_diagrama].tipus == "chart_categ" || estil.diagrama[i_diagrama].tipus == "matriu" ||
-								estil.diagrama[i_diagrama].tipus == "stat" || estil.diagrama[i_diagrama].tipus == "stat_categ")
+								estil.diagrama[i_diagrama].tipus == "stat" || estil.diagrama[i_diagrama].tipus == "stat_categ" ||
+								estil.diagrama[i_diagrama].tipus == "chart_vector")
 							nom_finestra=DonaNomHistograma(estil.diagrama[i_diagrama].i_histograma);
 						else if (estil.diagrama[i_diagrama].tipus == "vista3d")
 							nom_finestra=DonaNomGrafic3d(estil.diagrama[i_diagrama].i_histograma);
@@ -1925,8 +2105,7 @@ function CanviaCRSISituacio(crs_dest, i_situacio)
 // El segon paràmetre no cal especificar-lo si és el CRS actual. Aquesta funció no canvia el mapa de situació.
 function CanviaCRS(crs_dest, crs_ori)
 {
-var factor=1;
-var i;
+var factor=1, i;
 
 	if (!crs_ori)
 		crs_ori=ParamCtrl.ImatgeSituacio[ParamInternCtrl.ISituacio].EnvTotal.CRS;
@@ -1958,6 +2137,7 @@ var i;
 	}
 	if (factor!=1)
 	{
+		var tipus, zoneLevel, j;
 		for (i=0; i<ParamCtrl.zoom.length; i++)
 		{
 			ParamCtrl.zoom[i].costat=ArrodoneixSiSoroll(ParamCtrl.zoom[i].costat*=factor);
@@ -1966,17 +2146,18 @@ var i;
 		{
 			ParamCtrl.capa[i].CostatMinim=ArrodoneixSiSoroll(ParamCtrl.capa[i].CostatMinim*=factor);
 			ParamCtrl.capa[i].CostatMaxim=ArrodoneixSiSoroll(ParamCtrl.capa[i].CostatMaxim*=factor);
-			var tipus=DonaTipusServidorCapa(ParamCtrl.capa[i]);
-			if((tipus=="TipusSTA" || tipus=="TipusSTAplus") &&
-				(ParamCtrl.capa[i].origenAccesObjs==origen_CellsFeaturesOfInterest || ParamCtrl.capa[i].origenAccesObjs==origen_CellsThings) && 
-				ParamCtrl.capa[i].cellZoneLevelSet && ParamCtrl.capa[i].cellZoneLevelSet.zoneLevels)
+			tipus=DonaTipusServidorCapa(ParamCtrl.capa[i]);
+			if(ParamCtrl.capa[i].cellZoneLevelSet && ParamCtrl.capa[i].cellZoneLevelSet.zoneLevels &&
+				(tipus=="TipusSTA" || tipus=="TipusSTAplus") &&
+				(ParamCtrl.capa[i].origenAccesObjs==origen_CellsFeaturesOfInterest || ParamCtrl.capa[i].origenAccesObjs==origen_CellsThings))
 			{
-				for (var j=0; j<ParamCtrl.capa[i].cellZoneLevelSet.zoneLevels.length; j++)
+				for (j=0; j<ParamCtrl.capa[i].cellZoneLevelSet.zoneLevels.length; j++)
 				{
-					if(ParamCtrl.capa[i].cellZoneLevelSet.zoneLevels.costatMinim)
-						ParamCtrl.capa[i].cellZoneLevelSet.zoneLevels.costatMinim=ArrodoneixSiSoroll(ParamCtrl.capa[i].cellZoneLevelSet.zoneLevels.costatMinim*=factor);
-					if(ParamCtrl.capa[i].cellZoneLevelSet.zoneLevels.costatMaxim)
-						ParamCtrl.capa[i].cellZoneLevelSet.zoneLevels.costatMaxim=ArrodoneixSiSoroll(ParamCtrl.capa[i].cellZoneLevelSet.zoneLevels.costatMaxim*=factor);
+					zoneLevel=ParamCtrl.capa[i].cellZoneLevelSet.zoneLevels[j];
+					if(zoneLevel.costatMinim)
+						zoneLevel.costatMinim=ArrodoneixSiSoroll(zoneLevel.costatMinim*=factor);
+					if(zoneLevel.costatMaxim)
+						zoneLevel.costatMaxim=ArrodoneixSiSoroll(zoneLevel.costatMaxim*=factor);
 				}
 			}
 		}
@@ -2012,14 +2193,14 @@ var cdns=[], i;
 
 	if (ParamCtrl.DesplegableProj && ParamCtrl.ImatgeSituacio.length>1)
 	{
-		cdns.push("<form name=\"FormulProjeccio\" onSubmit=\"return false;\"><select CLASS=\"text_petit\" name=\"imatge\" onChange=\"CanviaCRSDeImatgeSituacio(parseInt(document.FormulProjeccio.imatge.value));\">");
+		cdns.push("<form name=\"FormulProjeccio\" onSubmit=\"return false;\"><select class=\"text_petit\" name=\"imatge\" onChange=\"CanviaCRSDeImatgeSituacio(parseInt(document.FormulProjeccio.imatge.value));\">");
 		if (ParamCtrl.CanviProjAuto)
 		{
-			cdns.push("<OPTION VALUE=\"-1\"",(ParamCtrl.araCanviProjAuto ? " SELECTED" : "") ,">",
+			cdns.push("<option value=\"-1\"",(ParamCtrl.araCanviProjAuto ? " selected" : "") ,">",
 				GetMessage("automatic"));
 			if (ParamCtrl.araCanviProjAuto)
 				cdns.push(" (", DonaDescripcioCRS(ParamCtrl.ImatgeSituacio[ParamInternCtrl.ISituacio].EnvTotal.CRS), ")");
-			cdns.push("</OPTION>");
+			cdns.push("</option>");
 		}
 		//NJ_31_03_2017: Hi ha casos en que hi ha imatges de situació amb igual sistema de referència però diferent àmbit
 		//al desplegable de projeccions no té sentit que surtin repeticions, per tant, construeixo un array de crs,
@@ -2034,8 +2215,8 @@ var cdns=[], i;
 		crs_temp.removeDuplicates(OrdenacioCRSSituacio);
 		for (i=0; i<crs_temp.length; i++)
 		{
-			cdns.push("<OPTION VALUE=\"", crs_temp[i].i_situacio ,"\"",((!ParamCtrl.araCanviProjAuto && crs_temp[i].i_situacio==ParamInternCtrl.ISituacio) ? " SELECTED" : ""),">",
-				DonaDescripcioCRS(ParamCtrl.ImatgeSituacio[crs_temp[i].i_situacio].EnvTotal.CRS) , "</OPTION>");
+			cdns.push("<option value=\"", crs_temp[i].i_situacio ,"\"",((!ParamCtrl.araCanviProjAuto && crs_temp[i].i_situacio==ParamInternCtrl.ISituacio) ? " selected" : ""),">",
+				DonaDescripcioCRS(ParamCtrl.ImatgeSituacio[crs_temp[i].i_situacio].EnvTotal.CRS) , "</option>");
 		}
 		cdns.push("</select></form>");
 	}
@@ -2130,6 +2311,98 @@ function DonaAreaCella(env, costat, crs)
 		return FactorGrausAMetres*Math.cos((env.MaxY+env.MinY)/2*FactorGrausARadiants)*costat*FactorGrausAMetres*costat;
 	return costat*costat;
 }
+
+function EsGeometriaPoligon(geometry)
+{
+	return geometry && (geometry.type=="Polygon" || geometry.type=="MultiPolygon");
+}
+
+function EsCapaDePoligons(capa)
+{
+	var features, i;
+	features=DonaFeaturesFontGraficVector(capa);
+	for (i=0; i<features.length; i++)
+	{
+		if (features[i].geometry)
+			return EsGeometriaPoligon(features[i].geometry);
+	}
+	return false;
+}
+
+function CalculaAreaAnellPoligonGeoJSON(coord)
+{
+	var total=0;
+	if (coord && coord.length > 0)
+	{
+		var coord2=DonaCoordenaArrayLonLatACilindricaEqualArea(coord);
+		for(var i=0; i<coord2.length-1; i++)
+			total += (coord2[i+1][0] * coord2[i][1]) - (coord2[i][0] * coord2[i+1][1])		
+		total= Math.abs(total / 2);
+	}
+	return total;
+}
+
+function CalculaAreaPoligonGeoJSON(coord)
+{
+	var total = 0;
+	if (coord && coord.length > 0) {
+		total += Math.abs(CalculaAreaAnellPoligonGeoJSON(coord[0])); // el primer anell és exterior
+		for (var i = 1; i < coord.length; i++) 
+			total -= Math.abs(CalculaAreaAnellPoligonGeoJSON(coord[i])); // els altres anells són forats que cal restar
+	}
+	return total;
+}
+
+function CalculaAreaFeatureGeoJSON(feature) {
+	
+	if(!feature || !feature.geometry || (feature.geometry.type!="Polygon" && feature.geometry.type!="MultiPolygon"))
+		return 0;
+	var i, coordinates, total=0;
+	if (feature.geometry.type=="MultiPolygon")
+	{
+		for(i=0; i<feature.geometry.coordinates.length; i++)
+		{
+			coordinates=feature.geometry.coordinates[i];
+			total +=CalculaAreaPoligonGeoJSON(coordinates);
+		}
+	}
+	else if (feature.geometry.type=="Polygon")
+	{
+		total=CalculaAreaPoligonGeoJSON(feature.geometry.coordinates);
+	}
+	return total;
+}
+
+//L'àrea el·lipsoïdal es desa a properties.__areae__ i només es calcula si un gràfic la demana i encara no hi és.
+function DonaIOmpleAreaFeatureGeoJSON(crs, feature)
+{
+	var copia, area;
+	if (!feature)
+		return 0;
+	if (feature.properties && typeof feature.properties.__areae__==="number" && isFinite(feature.properties.__areae__))
+		return feature.properties.__areae__;
+	if (!EsGeometriaPoligonGraficVector(feature.geometry))
+		return 0;
+	if(!crs)
+		crs="EPSG:4326";
+	if (EsProjLongLat(crs))
+		area=CalculaAreaFeatureGeoJSON(feature);
+	else
+	{
+		copia={geometry: JSON.parse(JSON.stringify(feature.geometry))};
+		TransformaCoordenadesFeatures([copia], crs, "EPSG:4326");
+		if (!copia.geometryCRSactual)
+			return 0;
+		copia.geometry=copia.geometryCRSactual;
+		area=CalculaAreaFeatureGeoJSON(copia);
+	}
+	if (!feature.properties)
+		feature.properties={};
+	feature.properties.__areae__=area;
+	return area;
+}
+
+
 
 function EscriuCostatIUnitatsZoom(i, crs)
 {
@@ -2268,20 +2541,21 @@ function TancaFinestraLayer(nom_finestra)
 		var number_id = parseInt(str_id);
 		var estil = ParamCtrl.capa[HistogramaFinestra.vista[number_id].i_capa].estil[HistogramaFinestra.vista[number_id].i_estil];
 
-	 	if (estil.diagrama && estil.diagrama.length>0)
+	 	if (estil && estil.diagrama && estil.diagrama.length>0)
 		{
 			for (var i_diagrama=0; i_diagrama<estil.diagrama.length; i_diagrama++)
 			{
 				if (estil.diagrama[i_diagrama].i_histograma == number_id &&
 						(estil.diagrama[i_diagrama].tipus == "chart" || estil.diagrama[i_diagrama].tipus == "chart_categ" || estil.diagrama[i_diagrama].tipus == "matriu" ||
-						estil.diagrama[i_diagrama].tipus == "stat" || estil.diagrama[i_diagrama].tipus == "stat_categ"))
+						estil.diagrama[i_diagrama].tipus == "stat" || estil.diagrama[i_diagrama].tipus == "stat_categ" ||
+						estil.diagrama[i_diagrama].tipus == "chart_vector"))
 				//és aquest (cal comprovar el tipus perquè les numeracions són independents i es podrien repetir entre Histogrames i Vistes3D)
 					estil.diagrama.splice(i_diagrama, 1);
 					//break; -> crec que ara ja no passa que hi ha diversos "diagrama" amb el mateix number_id, perquè ara les 3 components van a un sol diagram. Comprovar i potser treure elcomentari per fer el break
 			}
 		}
-		if (estil.diagrama.length == 0)
-				delete estil.diagrama;
+		if (estil && estil.diagrama && estil.diagrama.length == 0)
+			delete estil.diagrama;
 	}
 	else if (nom_finestra.length>prefixSuperficie3DFinestra.length && nom_finestra.substring(0, prefixSuperficie3DFinestra.length) == prefixSuperficie3DFinestra)
 	{
@@ -2301,9 +2575,8 @@ function TancaFinestraLayer(nom_finestra)
 			}
 		}
 		if (estil.diagrama.length == 0)
-				delete estil.diagrama;
+			delete estil.diagrama;
 	}
-	
 }
 
 function TancaFinestra_novaFinestra(nom, finestra)
@@ -2763,7 +3036,9 @@ var cdns=[], i, j, vista, capa;
 		{
 			capa=ParamCtrl.capa[i_capa];
 			if (EsCapaVisibleAAquestNivellDeZoom(capa) && EsCapaVisibleEnAquestaVista(vista.i_nova_vista!=NovaVistaPrincipal ? vista.i_vista : 0/*S'hauria de fer això però no se el nom de la vista: DonaIVista(nom_vista)*/, i_capa) &&
-				capa.model!=model_vector && HiHaDadesBinariesPerAquestaCapa(i_nova_vista, i_capa))
+				capa.model!=model_vector && 
+				!EsCapaImatgeSencera(capa) && !EsCapaImatgeTessellacioInterna(capa) &&
+				HiHaDadesBinariesPerAquestaCapa(i_nova_vista, i_capa))
 			{
 				var s=DonaValorEstilComATextDesDeValorsCapa(i_nova_vista, i_capa, DonaValorsDeDadesBinariesCapa(i_nova_vista, capa, null, i, j), true);
 				if (s=="")
@@ -3042,13 +3317,14 @@ var env_situa_actual=ParamCtrl.ImatgeSituacio[ParamInternCtrl.ISituacio].EnvTota
 
 function EsTileMatrixSetDeCapaDisponbleEnElCRSActual(c)
 {
-	if(DonaTipusServidorCapa(c)=="TipusWMS_C" || DonaTipusServidorCapa(c)=="TipusWMTS_REST" || DonaTipusServidorCapa(c)=="TipusWMTS_KVP" || DonaTipusServidorCapa(c)=="TipusWMTS_SOAP" ||  DonaTipusServidorCapa(c)=="TipusOAPI_MapTiles")
+	var tipus=DonaTipusServidorCapa(c);
+	if( tipus=="TipusWMS_C" || tipus=="TipusWMTS_REST" || tipus=="TipusWMTS_KVP" || 
+		tipus=="TipusWMTS_SOAP" || tipus=="TipusOAPI_MapTiles" || tipus=="TipusHTTP_GET" && c.FormatImatge=="image/heif")
 	{
 		if(c.TileMatrixSet)
 		{
 			for (var i=0; i<c.TileMatrixSet.length; i++)
 			{
-				//·$· Que passa amb els sinònims de sistemes de referència??? ara mateix no es tenen en compte i no funcionen
 				if (c.TileMatrixSet[i].CRS &&
 					DonaCRSRepresentaQuasiIguals(c.TileMatrixSet[i].CRS, ParamCtrl.ImatgeSituacio[ParamInternCtrl.ISituacio].EnvTotal.CRS))
 				{
@@ -3057,6 +3333,8 @@ function EsTileMatrixSetDeCapaDisponbleEnElCRSActual(c)
 			}
 			return false;
 		}
+		if(tipus=="TipusHTTP_GET" && c.FormatImatge=="image/heif")
+			return true;  // Perquè pot ser que no sigui tessel·lada i he de permetre els dos casos
 		return false;
 	}
 	return true;
@@ -3119,11 +3397,71 @@ var text=(i_estil==-1) ?(capa.explanation.text ? DonaCadena(capa.explanation.tex
 }
 
 var FitxerMetadadesWindow=null;
-function ObreFinestraFitxerMetadades(i_capa, i_estil)
+async function ObreFinestraFitxerMetadades(i_capa, i_estil)
 {
 var capa=ParamCtrl.capa[i_capa];
 
-	if (FitxerMetadadesWindow==null || FitxerMetadadesWindow.closed)
+	if(capa.heif)
+	{
+		// Obro una finestraLayer i hi incrusto el Text
+		var elem=ObreFinestra(window, "mostraMetadadesHEIF", GetMessage("Metadata"));
+		if (!elem)
+			return;
+		
+		var cdns=[];
+		
+		cdns.push("<form name=\"MetadadesHEIFCapa\" onSubmit=\"return false;\">");
+		cdns.push("<div id=\"LayerMetadadesHEIFCapa\" class=\"Verdana11px\" style=\"position:absolute;left:10px;top:10px;width:95%\">",
+			"<span class=\"titolfinestra\">", GetMessage("Layer"), ": ", (DonaCadena(capa.DescLlegenda) ? DonaCadena(capa.DescLlegenda): capa.nom));
+		if (i_estil!=-1)
+			cdns.push(", ", DonaCadena(capa.estil[i_estil].desc));
+		cdns.push("</span><br/><br/><fieldset><legend>",GetMessage("Metadata"),"</legend>");
+		if(capa.heif.brand){
+			cdns.push("<b>Major brand</b>: ", capa.heif.brand.majorBrand, "<br/>",
+					  "<b>Compatible brands</b>: ", JSON.stringify(capa.heif.brand.compatibleBrands), "<br/>",
+					  "<b>Minor Version</b>: ", capa.heif.brand.minorVersion, "<br/>",
+					  "<b>Media handler</b>: ", capa.heif.mediaHandler, "<br/>");
+		}
+		cdns.push("<b>File size</b>: ", capa.heif.fileSize, " bytes<br/>",
+				  "<b>CRS</b>: ", capa.CRSgeometry, "<br/>",
+				  "<b>Bounding box</b>: ", JSON.stringify(capa.EnvTotal.EnvCRS), "<br/>");
+		if(capa.heif.items)
+		{
+			var primary_item=capa.heif.items[capa.estil[0].component[0].iItem];
+			cdns.push("<b>Image height</b>: ", primary_item.imageHeight,"<br/>",					  
+					  "<b>Image width</b>: ", primary_item.imageWidth,"<br/>",
+					  "<b>Is Tiled?</b>: ", (capa.TileMatrixSet ? "true": "false"),"<br/>",
+					  "<b>Item type</b>: ", (capa.TileMatrixSet ? primary_item.itemTypeTile : primary_item.itemType),"<br/>");
+					  
+			if(capa.TileMatrixSet)
+				cdns.push("<b>Type of tile system</b>: ", primary_item.itemType,"<br/>");		
+			if(primary_item.itemType=='unci' || (capa.TileMatrixSet && primary_item.itemTypeTile=='unci')){
+				if(primary_item.uncompressProfile)
+					cdns.push("<b>Uncompress profile</b>: ", primary_item.uncompressProfile,"<br/>");
+				else
+					cdns.push("<b>Data type</b>: ", capa.valors[0].datatype,"<br/>");
+			}
+		}
+		cdns.push("</fieldset>");
+		if(capa.heif.ttlJsonld){
+			cdns.push("<fieldset><legend>",GetMessage("RDFMetadata"),"</legend><pre>", JSON.stringify(capa.heif.ttlJsonld, null, 2), "</pre></fieldset>");
+		}
+		if(capa.heif.items){
+			var item, url=CanviaVariablesDeCadena(capa.servidor, capa, -1, null);
+			for (var i=0; i<capa.heif.items.length; i++) {
+				item=capa.heif.items[i];
+				if (item.itemType=='mime' && item.contentType=="application/x.fake-dni-arh+xml" && item.extents && item.extents.length) {
+					var sec_marks=await getURLText(url, item.extents[0].extentOffset, item.extents[0].extentOffset+item.extents[0].extentLength-1);
+					if(sec_marks)
+						cdns.push("<fieldset><legend>",GetMessage("SecurityMarkings"), "</legend><xmp>",sec_marks, "</xmp></fieldset>");
+					break;
+				}
+			}
+		}
+		cdns.push("</div></form>");
+		contentLayer(elem, cdns.join(""));
+	}
+	else if (FitxerMetadadesWindow==null || FitxerMetadadesWindow.closed)
 	{
 		var url=DonaNomFitxerMetadades(capa, i_estil);
 		FitxerMetadadesWindow=window.open(url,"FitxerMetadades",'toolbar=no,status=no,scrollbars=yes,location=no,menubar=no,directories=no,resizable=yes,width=700,height=600');
@@ -3216,6 +3554,7 @@ function MMnewTileMatrixSetFromImageURL(wmts_img_url,tileCRS)
 
 	return myTileMatrixSet;
 }
+
 function CreaGetTileWMTS_SOAP(i_capa, i_tile_matrix, j, i)
 {
 	this.i_capa=i_capa;
@@ -3438,12 +3777,10 @@ var s, cdns=[], url_template, i_estil2, capa=ParamCtrl.capa[i_capa], tipus=DonaT
 		else
 			s=s.replace("{style}/", "");
 
-
 		if (capa.AnimableMultiTime)
 			s=s.replace("{time}", DonaDataJSONComATextISO8601(capa.data[DonaIndexDataCapa(capa, i_data)], capa.FlagsData));
 		else
 			s=s.replace("{time}/", "");
-
 
 		s=s.replace("{TileMatrixSet}", capa.TileMatrixSet[i_tile_matrix_set].nom);
 		s=s.replace("{TileMatrix}", capa.TileMatrixSet[i_tile_matrix_set].TileMatrix[i_tile_matrix].Identifier);
@@ -4055,6 +4392,11 @@ function EsCapaImatgeSencera(capa)
 		(capa.FormatImatge=="image/png" || capa.FormatImatge=="image/jpeg" || capa.FormatImatge=="image/gif" || capa.FormatImatge=="image/heif");
 }
 
+function EsCapaImatgeTessellacioInterna(capa)
+{
+	return capa.tipus=="TipusHTTP_GET" && capa.FormatImatge=="image/heif" && capa.TileMatrixSet;
+}
+
 
 function DonaCadenaBotonsVistaLlegendaSituacioCoord()
 {
@@ -4443,10 +4785,12 @@ function BuscaIMarcaEstilCapa(i_capa, capa_visible, estil_capa)
 
 // Per compatibilitat descendent a les story maps faig la omparació entre ids però si no ho trobo amb els noms 
 // ja que abans el id era el nom de la capa
-function FesVisiblesNomesAquestesCapesAmbEstils(layers, styles, param_name_layers)
+//s'ha modificat per fer que els storymaps també puguin guardar si una capa està en un estat semitransparents de visibilitat
+function FesVisiblesNomesAquestesCapesAmbEstils(layers, styles, visibilities, param_name_layers)
 {
 var capa_visible=layers.split(","), capa_estil=styles ? styles.split(",") : null;
 var capa, j, i, i_estil;
+var capa_visibility =  visibilities ? visibilities.split(",") : null;
 
 	if (capa_estil && capa_visible.length!=capa_estil.length)
 	{
@@ -4472,7 +4816,7 @@ var capa, j, i, i_estil;
 			if (capa_visible[j]==capa.id)
 			{
 				if (capa.visible=="ara_no")
-					CanviaEstatVisibleISiCalConsultableIDescarregableCapa(i, "si");
+					CanviaEstatVisibleISiCalConsultableIDescarregableCapa(i, (capa_visibility && capa_visibility[j]) ? capa_visibility[j] : "si");
 				else
 				{
 					alert(GetMessage("Layer") + " " + capa_visible[j] + " " +
@@ -4496,7 +4840,7 @@ var capa, j, i, i_estil;
 				if (capa_visible[j]==capa.nom)
 				{
 					if (capa.visible=="ara_no")
-						CanviaEstatVisibleISiCalConsultableIDescarregableCapa(i, "si");
+						CanviaEstatVisibleISiCalConsultableIDescarregableCapa(i, (capa_visibility && capa_visibility[j]) ? capa_visibility[j] : "si");
 					else
 					{
 						alert(GetMessage("Layer") + " " + capa_visible[j] + " " +
@@ -4719,7 +5063,7 @@ function ComprovaVersioConfigMMN(param_ctrl)
 
 var ParamCtrl;
 
-function IniciaParamCtrlIVisualitzacio(param_ctrl, param)
+async function IniciaParamCtrlIVisualitzacio(param_ctrl, param)
 {
 	ParamCtrl=param_ctrl; //Ho necessito aquí perquè funcioni la configuració idiomàtica en cas d'haver de preguntar.
 
@@ -4756,6 +5100,12 @@ function IniciaParamCtrlIVisualitzacio(param_ctrl, param)
 	ParamCtrl.config_json=param.config_json;
 
 	ResolveJSONPointerRefs(ParamCtrl);
+	try {
+		await CarregaAutenticacio(ParamCtrl);
+	}
+	catch (e) {
+		alert(e.message);
+	}
 
 	IniciaVisualitzacio();
 }
@@ -4784,7 +5134,7 @@ var attributesArray=Object.keys(attributes), avis_mostrar_attributes=false;
 							attributes[attributesArray[j]].mostrar = "si";
 						else
 							attributes[attributesArray[j]].mostrar = "no";
-						}
+					}
 					else
 					{
 						if (!avis_mostrar_attributes)
@@ -4819,6 +5169,16 @@ function CanviaAtributsPerAttributesSiCalParamCtrl(prop, ref_source_attrib)
 		delete prop.atributs;
 	}
 }
+
+function OrdenacioCostatDescendent(z1,z2) {
+	// Descendent per costat
+	if ( z1.costat > z2.costat) return -1;
+	if ( z1.costat < z2.costat ) return 1;
+	return 0;
+}
+
+
+
 
 function ComprovaConsistenciaParamCtrl(param_ctrl)
 {
@@ -4881,7 +5241,7 @@ var i, j;
 		if (capa.attributes)
 			ComprovaConsistenciaAttributesMostrar(capa.attributes, GetMessage("Layer") + " = " + DonaCadenaNomDesc(capa));
 
-		if ((capa.FormatImatge=="image/tiff" ||  capa.FormatImatge=="application/x-img"))
+		if (capa.FormatImatge=="image/tiff" ||  capa.FormatImatge=="application/x-img")
 		{
 			if (!capa.valors || capa.valors.length==0)
 			{
@@ -4911,13 +5271,24 @@ var i, j;
 					ComprovaConsistenciaAttributesMostrar(estil.attributes, " capa = " + DonaCadenaNomDesc(capa) + " estil = " + DonaCadenaNomDesc(estil));
 			}
 		}
+		if(capa.TileMatrixSet)
+		{
+			for(j=0; j<capa.TileMatrixSet.length; j++)
+				capa.TileMatrixSet[j].TileMatrix.sort(OrdenacioCostatDescendent);
+		}	
+		if(capa.tileMatrixSetGeometry)
+			capa.tileMatrixSetGeometry.tileMatrix.sort(OrdenacioCostatDescendent);
 	}
-
+		
+	/*
+	NJ_24_03_2026: Enlloc de queixar-me ho reordeno com ho necessitem
 	if (param_ctrl.zoom[param_ctrl.zoom.length-1].costat>param_ctrl.zoom[0].costat)
 	{
 		alert(GetMessage("ZoomSizesSortedBiggerFirst", "miramon"));
 		return 1;
-	}
+	}*/
+	param_ctrl.zoom.sort(OrdenacioCostatDescendent);
+	
 	for (i=0; i<param_ctrl.zoom.length; i++)
 		if (param_ctrl.zoom[i].costat==param_ctrl.NivellZoomCostat)
 			break;
@@ -4928,6 +5299,8 @@ var i, j;
 	}
 	return 0;
 }
+
+
 
 function AfegeixPuntsCapabilitiesACapaDePunts(layers, capaDePunts)
 {
@@ -5023,6 +5396,7 @@ var capa, n_capa_ini;
 					if (capa.access && capa.access.tokenType==ParamCtrl.capesDeServei[i].servei.access.tokenType && capa.origen==OrigenUsuari)
 					{
 						CanviaIndexosCapesSpliceCapa(-1, i_capa+1, -1, ParamCtrl);  // com que 'i_capa' desapareix, intentar moure cosa que apuntin a 'i_capa' no te sentit; i ja hem avisat que no anirà bé.
+						TancaDBFDGGSCacheCapa(capa);
 						ParamCtrl.capa.splice(i_capa, 1);
 						i_capa--;
 					}
@@ -5161,6 +5535,8 @@ var i, j, l, titolFinestra, div=document.getElementById(ParamCtrl.containerName)
 	createFinestraLayer(window, "mostraLlinatge", GetMessageJSON("Lineage"), boto_tancar, 250, 1, 800, 420, "Nw", {scroll: "ara_no", visible: false, ev: null, resizable:true}, null);
 	createFinestraLayer(window, "mostraQualitat", GetMessageJSON("Quality"), boto_tancar, 250, 200, 700, 400, "Nw", {scroll: "ara_no", visible: false, ev: null, resizable:true}, null);
 	createFinestraLayer(window, "mostraExplanation", GetMessageJSON("Explanation"), boto_tancar, 200, 150, 400, 400, "Nw", {scroll: "ara_no", visible: false, ev: null, resizable:true}, null);	
+	createFinestraLayer(window, "mostraMetadadesHEIF", GetMessageJSON("Metadata"), boto_tancar, 200, 150, 625, 400, "Nw", {scroll: "ara_no", visible: false, ev: null, resizable:true}, null);	
+	
 	createFinestraLayer(window, "feedback", GetMessageJSON("Feedback"), boto_tancar, 220, 180, 625, 400, "Nw", {scroll: "ara_no", visible: false, ev: null, resizable:true}, null);
 	createFinestraLayer(window, "logbook", GetMessageJSON("LogBook"), boto_tancar, 220, 180, 625, 400, "Nw", {scroll: "ara_no", visible: false, ev: null, resizable:true}, null);
 	createFinestraLayer(window, "feedbackAmbEstils", GetMessageJSON("FeedbackContainingStyles", "miramon"), boto_tancar, 220, 180, 625, 400, "Nw", {scroll: "ara_no", visible: false, ev: null, resizable:true}, null);
@@ -5168,7 +5544,7 @@ var i, j, l, titolFinestra, div=document.getElementById(ParamCtrl.containerName)
 	createFinestraLayer(window, "enllacWMS", GetMessageJSON("LinksToOGCServicesBrowser", "miramon"), boto_tancar, 650, 165, 400, 120, "NwCR", {scroll: "ara_no", visible: false, resizable: true, ev: null}, null);
 
 	createFinestraLayer(window, "triaStoryMap", GetMessageJSON("Storymaps", "storymap"), boto_tancar, 420, 150, 420, 350, "nWC", {scroll: "ara_no", visible: false, ev: false, resizable:true, minWidth: 100, minHeight: 150}, null);
-	createFinestraLayer(window, "storyMap", GetMessageJSON("storyMapTitle", "miramon"), boto_tancar, 220, 180, 510, 420, "NwCR", {scroll: "no", visible: false, ev: null, resizable:true, minWidth:min_width_finestra_storymap, minHeight:min_height_finestra_storymap}, null);
+	createFinestraLayer(window, "storyMap", GetMessageJSON("storyMapTitle", "miramon"), boto_tancar, 90, 50, 510, 420, "NwCR", {scroll: "no", visible: false, ev: null, resizable:true, minWidth:min_width_finestra_storymap, minHeight:min_height_finestra_storymap}, null);
 
 	createFinestraLayer(window, "info", GetMessageJSON("InformationHelp", "miramon"), boto_tancar, 420, 150, 420, 350, "nWC", {scroll: "ara_no", visible: false, ev: null, resizable:true}, null);
 	createFinestraLayer(window, "modificaNom", GetMessageJSON("ModifyName"), boto_tancar, 250, 200, 600, 200, "Nw", {scroll: "ara_no", visible: false, ev: null}, null);
@@ -5415,10 +5791,18 @@ var i, j, l, titolFinestra, div=document.getElementById(ParamCtrl.containerName)
 		}
 
 		DadesPendentsAccio=false;
-		FormAnarCoord={"proj": true,
+		if(ParamCtrl.AnarCoordIni) {
+			FormAnarCoord=JSON.parse(JSON.stringify(ParamCtrl.AnarCoordIni));
+			if(!FormAnarCoord.proj)
+				FormAnarCoord.proj=true;
+		}
+		else {
+			FormAnarCoord={"proj": true,
 					"x": ParamInternCtrl.PuntOri.x,
 					"y": ParamInternCtrl.PuntOri.y,
 					"m_voltant": (EsProjLongLat(ParamCtrl.ImatgeSituacio[ParamInternCtrl.ISituacio].EnvTotal.CRS) ? FactorGrausAMetres : 1)*ParamInternCtrl.vista.CostatZoomActual*ParamInternCtrl.vista.ncol/5};
+		}
+		
 	}
 
 	IniciaPosicioGPS();
@@ -5521,7 +5905,7 @@ function EndMiraMonMapBrowser(event, reset)
 					"fre": "Statut de la carte enregistré (Pour restaurer l'état d'origine, ajoutez à l'URL:"})+" \"?reset=1\")";*/
 }
 
-function StartMiraMonMapBrowser(div_name)
+async function StartMiraMonMapBrowser(div_name)
 {
 var config_json="config.json", config_reset=false;
 var clau_config="CONFIG=", clau_reset="RESET=";

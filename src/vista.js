@@ -1006,7 +1006,8 @@ var i_pan_vista;
 				//if (capa.visible!="no" &&  EsObjDigiVisibleAAquestNivellDeZoom(capa))
 				if (EsCapaVisibleAAquestNivellDeZoom(capa) &&  EsCapaVisibleEnAquestaVista(i_vista, i))
 				{
-					if ((!capa.objectes || !capa.objectes.features) && !HiHaObjectesNumericsAAquestNivellDeZoom(capa))						
+					if ((!capa.objectes || !capa.objectes.features) && !HiHaObjectesNumericsAAquestNivellDeZoom(capa) && 
+							!HiHaObjectesTileMatrixSetAAquestNivellDeZoom(capa) && !HiHaCellsDeCapaAAquestNivellDeZoom(capa))						
 						continue;
 					elem=getLayer(window, ParamCtrl.VistaPermanent[i_vista].nom+"_l_capa"+i);
 					moveLayer(elem, xm, ym, ParamInternCtrl.vista.ncol, ParamInternCtrl.vista.nfil);
@@ -1110,17 +1111,17 @@ var elem=getLayer(window, "atribucio");
 }
 
 
-function OmpleVistaCapa(nom_vista, vista, i)
+function OmpleVistaCapa(nom_vista, vista, i_capa)
 {
-var tipus=DonaTipusServidorCapa(ParamCtrl.capa[i]);
-	if (tipus=="TipusWMS" || tipus=="TipusOAPI_Maps" || tipus=="TipusHTTP_GET" || tipus=="TipusOAPI_Coverages")
+var tipus=DonaTipusServidorCapa(ParamCtrl.capa[i_capa]);
+	if (tipus=="TipusWMS" || tipus=="TipusOAPI_Maps" || tipus=="TipusOAPI_Coverages" || (tipus=="TipusHTTP_GET" && !EsCapaImatgeTessellacioInterna(ParamCtrl.capa[i_capa])))
 	{
-		//var image=eval("this.document." + nom_vista + "_i_raster"+i);  //Això no funciona pel canvas.
+		//var image=eval("this.document." + nom_vista + "_i_raster"+i_capa);  //Això no funciona pel canvas.
 		var win=DonaWindowDesDeINovaVista(vista);
-		CanviaImatgeCapa(win.document.getElementById(nom_vista + "_i_raster"+i), vista, i, -1, null, null, null);
+		CanviaImatgeCapa(win.document.getElementById(nom_vista + "_i_raster"+i_capa), nom_vista, vista, i_capa, -1, null, null, null);
 	}
 	else
-		CreaMatriuCapaTiled(nom_vista, vista, i);
+		CreaMatriuCapaTiled(nom_vista, vista, i_capa);
 }
 
 //Aquesta funció està en desús i només es fa servir pel video. Useu DonaRequestGetMap() directament. 'estil' és el nom de l'estil o null per fer servir l'estiu predeterminat a l'estructura.
@@ -1166,63 +1167,92 @@ function onErrorCanviaImatge(event)
 	this.src="1tran.gif";
 }
 
-function CanviaImatgeCapa(imatge, vista, i_capa, i_estil, i_data, nom_funcio_ok, funcio_ok_param)
+function AssignaDonaNomImatgeCapaASrc(imatge, nom_vista, vista, i_capa, i_estil, i_data, nom_funcio_ok, funcio_ok_param)
+{
+var url_dades, url_dades_real, capa=ParamCtrl.capa[i_capa], tipus=DonaTipusServidorCapa(capa);
+
+	if(tipus=="TipusOAPI_Coverages")
+	{
+		url_dades_real=url_dades=DonaRequestGetCoverage(i_capa, i_estil, vista.ncol, vista.nfil, vista.EnvActual, i_data, null);
+		if (capa.access && capa.access.request && capa.access.request.indexOf("coverage")!=-1 && window.doAutenticatedHTTPRequest)
+		{				
+			if (null==(url_dades_real=AddAccessTokenToURLIfOnline(url_dades_real, capa.access)))
+			{
+				AuthResponseConnect(CanviaImatgeCapa, capa.access, imatge, nom_vista, vista, i_capa, i_estil, i_data, null, nom_funcio_ok, funcio_ok_param, null, null, null, null);
+				return;
+			}
+		}
+	}
+	else
+	{
+		url_dades_real=url_dades=DonaRequestGetMap(i_capa, i_estil, true, vista.ncol, vista.nfil, vista.EnvActual, i_data, null);
+		if (capa.access && capa.access.request && capa.access.request.indexOf("map")!=-1 && window.doAutenticatedHTTPRequest)
+		{				
+			if (null==(url_dades_real=AddAccessTokenToURLIfOnline(url_dades_real, capa.access)))
+			{
+				AuthResponseConnect(CanviaImatgeCapa, capa.access, imatge, nom_vista, vista, i_capa, i_estil, i_data, null, nom_funcio_ok, funcio_ok_param, null, null, null, null);
+				return;
+			}
+		}
+	}
+	if (tipus=="TipusOAPI_Maps")
+		imatge.i_event=CreaIOmpleEventConsola("OAPI_Maps", i_capa, url_dades, TipusEventGetMap);
+	else if(tipus=="TipusOAPI_Coverages")
+		imatge.i_event=CreaIOmpleEventConsola("OAPI_Coverages", i_capa, url_dades, TipusEventGetCoverage);
+	else
+		imatge.i_event=CreaIOmpleEventConsola("GetMap", i_capa, url_dades, TipusEventGetMap);
+	if (nom_funcio_ok)
+		imatge.nom_funcio_ok=nom_funcio_ok;
+	if (typeof funcio_ok_param!=="undefined" && funcio_ok_param!=null)
+		imatge.funcio_ok_param=funcio_ok_param;
+	imatge.onload=onLoadCanviaImatge;
+	imatge.onerror=onErrorCanviaImatge;
+	imatge.src=url_dades_real;
+}
+
+
+async function CanviaImatgeCapa(imatge, nom_vista, vista, i_capa, i_estil, i_data, nom_funcio_ok, funcio_ok_param)
 {
 var capa=ParamCtrl.capa[i_capa];
 
 	if (EsCapaImatgeSencera(capa))
-		CanviaImatgeSenceraCapa(imatge, vista, i_capa, i_estil, i_data, nom_funcio_ok, funcio_ok_param);
+		CanviaImatgeSenceraCapa(imatge, nom_vista, vista, i_capa, i_estil, i_data, nom_funcio_ok, funcio_ok_param);
 	else if (EsCapaBinaria(capa))
 		CanviaImatgeBinariaCapa(imatge, vista, i_capa, i_estil, i_data, nom_funcio_ok, funcio_ok_param);
-	else
+	else if (capa.access && capa.access.request && capa.access.authenticationType=="basic" && 
+			(capa.access.request.indexOf("map")!=-1 || capa.access.request.indexOf("coverage")!=-1))
 	{
-		var url_dades, url_dades_real, tipus=DonaTipusServidorCapa(ParamCtrl.capa[i_capa]);
-		if(tipus=="TipusOAPI_Coverages")
-			url_dades_real=url_dades=DonaRequestGetCoverage(i_capa, i_estil, vista.ncol, vista.nfil, vista.EnvActual, i_data, null);
-		else
+		if(capa.access.authenticationType=="basic")
 		{
-			url_dades=DonaRequestGetMap(i_capa, i_estil, true, vista.ncol, vista.nfil, vista.EnvActual, i_data, null);
-			url_dades_real=url_dades;
-			if (window.doAutenticatedHTTPRequest && capa.access && capa.access.request && capa.access.request.indexOf("map")!=-1)
-			{
-				/*var authResponse=hello(capa.access.tokenType).getAuthResponse();
-				if (IsAuthResponseOnline(authResponse))
-				{
-					if (authResponse.error)
-					{
-						alert(authResponse.error.message)
-						return;
-					}
-					if (authResponse.error_description)
-					{
-						alert(authResponse.error_description)
-						return;
-					}
-					url_dades_real+= "&" + "access_token=" + authResponse.access_token;
-				}
-				else*/
-				if (null==(url_dades_real=AddAccessTokenToURLIfOnline(url_dades_real, capa.access)))
-				{
-					AuthResponseConnect(CanviaImatgeCapa, capa.access, imatge, vista, i_capa, i_estil, i_data, null, nom_funcio_ok, funcio_ok_param, null, null, null, null);
-					return;
-				}
+			if(!capa.access.cadenaAutenBasica){
+				await CreaDialogAutentificacioBasica(i_capa);
+				if(!capa.access.cadenaAutenBasica)
+					return null;
 			}
 		}
-		if (tipus=="TipusOAPI_Maps")
-			imatge.i_event=CreaIOmpleEventConsola("OAPI_Maps", i_capa, url_dades, TipusEventGetMap);
-		else if(tipus=="TipusOAPI_Coverages")
-			imatge.i_event=CreaIOmpleEventConsola("OAPI_Coverages", i_capa, url_dades, TipusEventGetCoverage);
+		var url, tipus=DonaTipusServidorCapa(ParamCtrl.capa[i_capa]);
+		if(tipus=="TipusOAPI_Coverages")
+			url=DonaRequestGetCoverage(i_capa, i_estil, vista.ncol, vista.nfil, vista.EnvActual, i_data, null);
 		else
-			imatge.i_event=CreaIOmpleEventConsola("GetMap", i_capa, url_dades, TipusEventGetMap);
-		if (nom_funcio_ok)
-			imatge.nom_funcio_ok=nom_funcio_ok;
-		if (typeof funcio_ok_param!=="undefined" && funcio_ok_param!=null)
-			imatge.funcio_ok_param=funcio_ok_param;
-		imatge.onerror=onErrorCanviaImatge;
-		imatge.onload=onLoadCanviaImatge;
-
-		imatge.src=url_dades_real;
+			url=DonaRequestGetMap(i_capa, i_estil, true, vista.ncol, vista.nfil, vista.EnvActual, i_data, null);
+		var ajax=new Ajax();
+		ajax.setRequestHeader('Authorization', capa.access.cadenaAutenBasica);
+		if (tipus=="TipusOAPI_Maps")
+			imatge.i_event=CreaIOmpleEventConsola("OAPI_Maps", i_capa, url, TipusEventGetMap);
+		else if(tipus=="TipusOAPI_Coverages")
+			imatge.i_event=CreaIOmpleEventConsola("OAPI_Coverages", i_capa, url, TipusEventGetCoverage);
+		else
+			imatge.i_event=CreaIOmpleEventConsola("GetMap", i_capa, url, TipusEventGetMap);
+		
+		var format_capa=capa.FormatImatge.toLowerCase();			
+		if(format_capa == "gif") format_capa="image/gif";
+		else if (format_capa == "png") format_capa="image/png";
+		else if (format_capa == "jpeg" || format_capa == "jpg") format_capa="image/jpeg";
+		
+		ajax.doGet(url, AvaluaRespostaDonaImatgeCapa, format_capa, {elem: elem, quality: null, capa: capa, i_estil: i_estil});
 	}
+	else
+		AssignaDonaNomImatgeCapaASrc(imatge, nom_vista, vista, i_capa, i_estil, i_data, nom_funcio_ok, funcio_ok_param);
 }
 
 /* No puc fer servir aquestas funció donat que els PNG's progressius no es tornen a mostrar només fent un showLayer. Els torno a demanar sempre.
@@ -1242,50 +1272,119 @@ function CapaImatgeSenceraOnLoad(i_event, i_capa)
 {
 	ParamCtrl.capa[i_capa].imageLoaded=true;
 	CanviaEstatEventConsola(null, i_event, EstarEventTotBe);
-	// ·$· el onload hauria de ser una funció que a més de canviar l'estat canvies l'estat de la capa a la consola.
 }
 
 function CapaImatgeSenceraOnError(i_event, i_capa)
 {
 	ParamCtrl.capa[i_capa].imageLoaded=false;
 	CanviaEstatEventConsola(null, i_event, EstarEventError);
-	//·$· el onError hauria de ser una funció que a més de canviar l'estat canvies l'estat de la capa a la consola.
+
 }
 function CapaImatgeSenceraOnUnload(i_capa)
 {
 	ParamCtrl.capa[i_capa].imageLoaded=false;
 }
 
-function CanviaImatgeSenceraCapa(imatge, vista, i_capa, i_estil, i_data, nom_funcio_ok, funcio_ok_param)
+function CapaImatgeSenceraHeifOnLoad(param)
 {
-var capa=ParamCtrl.capa[i_capa];
+	if(!param)
+		return;
+	if(typeof param.i_capa!=="undefined")
+		ParamCtrl.capa[param.i_capa].imageLoaded=true;
+	if(typeof param.i_event!=="undefined")
+		CanviaEstatEventConsola(null, param.i_event, EstarEventTotBe);
+	
+	//Carrego el buffer de dades a valors
+	/*
+	var valors=ParamCtrl.capa[param.i_capa].valors;
+	if (param.vista.i_nova_vista==NovaVistaPrincipal)
+		valors[0].arrayBuffer=param.dades;
+	else if (param.vista.i_nova_vista==NovaVistaImprimir)
+		valors[0].arrayBufferPrint=param.dades;
+	else if (param.vista.i_nova_vista==NovaVistaRodet)
+		valors[0].capa_rodet[param.i_data].arrayBuffer=param.dades;
+	else if (param.vista.i_nova_vista==NovaVistaVideo)
+		valors[0].capa_video[param.i_data].arrayBuffer=param.dades;
+	else
+		valors[0].nova_capa[param.vista.i_nova_vista].arrayBuffer=param.dades;*/
+	CanviaImatgeSenceraCapa(param.imatge, param.nom_vista, param.vista, param.i_capa, param.i_estil, param.i_data);
+}
+
+function CapaImatgeSenceraHeifOnError(error)
+{
+	if(!error || !error.param)
+		return;
+	if(typeof error.param.i_capa!=="undefined")
+		ParamCtrl.capa[error.param.i_capa].imageLoaded=false;
+	if(typeof error.param.i_event!=="undefined")
+		CanviaEstatEventConsola(null, error.param.i_event, EstarEventError);
+}
+
+function CapaImatgeSenceraHeifOnUnload(param)
+{
+	if(param && typeof param.i_capa!=="undefined")
+		ParamCtrl.capa[param.i_capa].imageLoaded=false;
+}
+
+function CanviaImatgeSenceraCapa(imatge, nom_vista, vista, i_capa, i_estil, i_data)
+{
+var capa=ParamCtrl.capa[i_capa], i_estil2=(i_estil==-1) ? capa.i_estil : i_estil;
 
 	/* és el canvas en el que es mostrarà la imatge a la resolució i àmbit que toca
 	i segueix aquesta nomenclatura 
-	"<canvas id=\"" + nom_vista + "_i_raster"+i+"\" width=\""+vista.ncol+"\" height=\""+vista.nfil+"\"></canvas>"*/
-	var ctx=imatge.getContext("2d");
-	var nom_vista="vista"; //·$· això s'ha de corregir
-	var imatgeSencera=document.getElementById(nom_vista + "_i_imatge"+i_capa);
+	"<canvas id=\"" + nom_vista + "_i_imatge"+i+"\" width=\""+vista.ncol+"\" height=\""+vista.nfil+"\"></canvas>"*/
+	var ctx=imatge.getContext("2d"), nomImatgeSencera=nom_vista + "_i_imatge"+i_capa, imatgeSencera=document.getElementById(nomImatgeSencera);
 	if(!imatgeSencera)
 	{
-		var s, url=CanviaVariablesDeCadena(capa.servidor, capa, i_data, null);
+		var s, url=CanviaVariablesDeCadena(capa.servidor, capa, i_data, null), i_event;
 		capa.imageLoaded=false;
-		var i_event=CreaIOmpleEventConsola("HTTP GET", i_capa, url, TipusEventHttpGet);
 		if(capa.FormatImatge=="image/png" || capa.FormatImatge=="image/jpeg" || capa.FormatImatge=="image/gif"){
-			s="<img id=\""+nom_vista+"_i_imatge"+i_capa+"\" src=\""+url+"\" onLoad=\"CapaImatgeSenceraOnLoad("+i_event+","+i_capa+");\"" +
+			i_event=CreaIOmpleEventConsola("HTTP GET", i_capa, url, TipusEventHttpGet);
+			s="<img id=\""+nomImatgeSencera+"\" src=\""+url+"\" onLoad=\"CapaImatgeSenceraOnLoad("+i_event+","+i_capa+");\"" +
 			"onError=\"CapaImatgeSenceraOnError("+i_event+","+i_capa+");\" onUnload=\"CapaImatgeSenceraOnUnload("+i_capa+");\" style=\"display:none\">";
+			document.getElementById(ParamCtrl.containerName).insertAdjacentHTML("afterend",s);
+		}
+		else if(capa.FormatImatge=="image/heif"){
+			s="<canvas id=\""+nomImatgeSencera+"\" style=\"display:none\"></canvas>";
+			document.getElementById(ParamCtrl.containerName).insertAdjacentHTML("afterend",s);
+			
+			i_event=CreaIOmpleEventConsola("HTTP GET", i_capa, url, TipusEventHttpGet);
+			if (!GetHeifCapa(i_capa, i_estil2, i_data, vista))
+			{
+				var imatgeHeifEvent={i_event: i_event, imatge: imatge, nom_vista: nom_vista,
+					CanviaImatgeHeifIndirect: function (param){
+						if (param)
+						{
+							if(ParamCtrl.capa[param.i_capa].TileMatrixSet)
+							{
+								CanviaEstatEventConsola(null, param.i_event, EstarEventTotBe);
+								setTimeout(OmpleVistaCapa,1,this.nom_vista, param.vista, param.i_capa);
+								return;
+							}
+							LoadHeifData(this.imatge, this.nom_vista, param.vista, param.i_capa, param.i_estil, param.i_data, -1, -1, -1, -1, this.i_event, CapaImatgeSenceraHeifOnLoad).catch(CapaImatgeSenceraHeifOnError);
+						}
+						return;
+					},
+					ErrorImatgeHeifIndirect: function (error){
+						alert(error);						
+						CanviaEstatEventConsola(null, this.i_event, EstarEventError);
+						// Hauria de possar la imatge a no visible
+						//·$·
+					}
+				};
+				PreparaLecturaHeif(vista, i_capa, i_estil2, i_data).then(imatgeHeifEvent.CanviaImatgeHeifIndirect.bind(imatgeHeifEvent), imatgeHeifEvent.ErrorImatgeHeifIndirect.bind(imatgeHeifEvent));				
+				return;
+			}
+			LoadHeifData(imatge, nom_vista, vista, i_capa, i_estil2, i_data, -1, -1, -1, -1, i_event, CapaImatgeSenceraHeifOnLoad).catch(CapaImatgeSenceraHeifOnError);
 		}
 		else{
-			s="<canvas id=\""+nom_vista+"_i_imatge"+i_capa+"\" style=\"display:none\"></canvas>";
-			
-			//·$· falta afegir la capa aquí al canvas i fer alguna cosa similar de onLoad i onError
+			// ·$· Donar algun error?
+			return;
 		}
-		document.getElementById(ParamCtrl.containerName).insertAdjacentHTML("afterend",s);
-		
 	}
 	if(!capa.imageLoaded)
 	{
-		setTimeout(CanviaImatgeSenceraCapa, 1000, imatge, vista, i_capa, i_estil, i_data, nom_funcio_ok, funcio_ok_param);
+		setTimeout(CanviaImatgeSenceraCapa, 1000, imatge, nom_vista, vista, i_capa, i_estil2, i_data);
 		return;
 	}
 	var alt = imatgeSencera.height, ample = imatgeSencera.width;
@@ -1296,8 +1395,89 @@ var capa=ParamCtrl.capa[i_capa];
 								(vista.EnvActual.MaxX-vista.EnvActual.MinX)*ample/(capa.EnvTotal.EnvCRS.MaxX-capa.EnvTotal.EnvCRS.MinX),
 								(vista.EnvActual.MaxY-vista.EnvActual.MinY)*alt/(capa.EnvTotal.EnvCRS.MaxY-capa.EnvTotal.EnvCRS.MinY), 
 								0, 0, ctx.canvas.width, ctx.canvas.height);
+								
 	return;
 }
+
+function DonaInfoPeticioCapaImatgeTesselacioInterna(i_capa, i_tile_matrix_set, i_tile_matrix, j_tile, i_tile)
+{
+var capa=ParamCtrl.capa[i_capa];
+
+	if(!capa.TileMatrixSet)
+		return "";
+	var iItem=capa.TileMatrixSet[i_tile_matrix_set].TileMatrix[i_tile_matrix].iItem;
+	return "type: "+capa.heif.items[iItem].itemType+" itemId: "+iItem+" j: "+j_tile+" i: "+i_tile;
+}
+
+function CanviaImatgeTessellacioInterna(nom_vista, vista, i_capa, i_tile_matrix_set, i_tile_matrix, j_tile, i_tile)
+{
+var capa=ParamCtrl.capa[i_capa], i_estil=capa.i_estil;
+
+	/* és el canvas en el que es mostrarà la imatge a la resolució i àmbit que toca
+	i segueix aquesta nomenclatura 
+	cdns.push("<canvas name=\"", nom_vista, "_i_raster", i_capa, "_" , j_tile , "_", i_tile ,"\"");
+	De moment només uso un canvas i no redimensiono la imatge, si fos el cas caldria crear un canvas com es fa en 
+	CanviaImatgeSenceraCapa, amb el mateix nom que ara però enlloc de _i_raster usant _i_imatge
+	*/
+	
+	//var ctx=imatge.getContext("2d"), 
+	var nom_imatge=nom_vista+"_i_raster"+i_capa+"_"+j_tile+"_"+i_tile, imatge=document.getElementById(nom_imatge);
+	//if(!imatgeTessella) // En aquest cas demano sempre la imatge
+	{
+		var s, url=CanviaVariablesDeCadena(capa.servidor, capa, -1, null), i_event;
+		capa.imageLoaded=false;
+		if(capa.FormatImatge=="image/heif"){
+			//s="<canvas id=\""+nomImatgeTessella+"\" style=\"display:none\"></canvas>";
+			//document.getElementById(ParamCtrl.containerName).insertAdjacentHTML("afterend",s);
+			var param_url=DonaInfoPeticioCapaImatgeTesselacioInterna(i_capa, i_tile_matrix_set, i_tile_matrix, j_tile, i_tile);
+			i_event=CreaIOmpleEventConsola("HTTP GET, tiled: "+param_url, i_capa, url, TipusEventHttpGet);
+			if (!GetHeifCapa(i_capa, i_estil, -1, vista))
+			{
+				var imatgeHeifEvent={i_event: i_event, imatge: imatge, nom_vista: nom_vista,
+					CanviaImatgeHeifIndirectTessellada: function (param){
+						if (param)
+						{
+							LoadHeifData(this.imatge, this.nom_vista, param.vista, param.i_capa, param.i_estil, param.i_data, param.i_tile_matrix_set, param.i_tile_matrix, param.j_tile, param.i_tile, this.i_event, CapaImatgeSenceraHeifOnLoad).catch(CapaImatgeSenceraHeifOnError);
+						}
+						return;
+					},
+					ErrorImatgeHeifIndirectTessellada: function (error){
+						alert(error);						
+						CanviaEstatEventConsola(null, this.i_event, EstarEventError);
+						// Hauria de possar la imatge a no visible
+						//·$·
+					}
+				};
+				PreparaLecturaHeif(vista, i_capa, i_estil, -1).then(imatgeHeifEvent.CanviaImatgeHeifIndirectTessellada.bind(imatgeHeifEvent), imatgeHeifEvent.ErrorImatgeHeifIndirectTessellada.bind(imatgeHeifEvent));				
+				return;
+			}
+			LoadHeifData(imatge, nom_vista, vista, i_capa, i_estil, -1, i_tile_matrix_set, i_tile_matrix, j_tile, i_tile, i_event, CapaImatgeSenceraHeifOnLoad).catch(CapaImatgeSenceraHeifOnError);
+		}
+		else{
+			// ·$· Donar algun error?
+			return;
+		}
+	}
+	/* Això de moment no ho faig en el cas de les tessel·les
+	if(!capa.imageLoaded)
+	{
+		setTimeout(CanviaImatgeTessellacioInterna, 1000, nom_vista, vista, i_capa, i_tile_matrix_set, i_tile_matrix, j_tile, i_tile);
+		return;
+	}
+	var alt = imatgeSencera.height, ample = imatgeSencera.width;
+
+	// ·$·Podria ser que el CRS actual no sigui en el que està la capa
+	ctx.drawImage(imatgeSencera,(vista.EnvActual.MinX-capa.EnvTotal.EnvCRS.MinX)*ample/(capa.EnvTotal.EnvCRS.MaxX-capa.EnvTotal.EnvCRS.MinX),
+								(capa.EnvTotal.EnvCRS.MaxY-vista.EnvActual.MaxY)*alt/(capa.EnvTotal.EnvCRS.MaxY-capa.EnvTotal.EnvCRS.MinY),
+								(vista.EnvActual.MaxX-vista.EnvActual.MinX)*ample/(capa.EnvTotal.EnvCRS.MaxX-capa.EnvTotal.EnvCRS.MinX),
+								(vista.EnvActual.MaxY-vista.EnvActual.MinY)*alt/(capa.EnvTotal.EnvCRS.MaxY-capa.EnvTotal.EnvCRS.MinY), 
+								0, 0, ctx.canvas.width, ctx.canvas.height);
+	*/
+								
+	return;
+}
+
+
 
 function PrecarregaValorsArrayBinaryAttributeSiCal(i_attribute, funcio, param)
 { 
@@ -1653,7 +1833,10 @@ var i_simb, simbols, i_simbol, i_forma, forma, i_col, i_fil;
 	var env_icona, simbol, icona, font, mida, text, coord, geometry;
 	var win = DonaWindowDesDeINovaVista(vista);
 	var canvas = win.document.getElementById(nom_canvas);
-	var ctx = canvas.getContext('2d');
+	var ctx;
+	if(!canvas || !canvas.getContext)
+		return;
+	ctx = canvas.getContext('2d');
 	if(neteja_canvas)
 		ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -1664,6 +1847,8 @@ var i_simb, simbols, i_simbol, i_forma, forma, i_col, i_fil;
 			forma=estil.formes[i_forma];
 			if (forma.interior && forma.interior.paleta)
 			{
+				if (forma.interior.paleta.ramp && !forma.interior.paleta.colors)
+					TransformRampToColorsArray(forma.interior.paleta);
 				a_vmin_ncol_interior[i_forma]={};
 				a_vmin_ncol_interior[i_forma].ncolors=forma.interior.paleta.colors.length;
 				a_vmin_ncol_interior[i_forma].a=DonaFactorAEstiramentPaleta(forma.interior.estiramentPaleta, a_vmin_ncol_interior[i_forma].ncolors);
@@ -1698,6 +1883,8 @@ var i_simb, simbols, i_simbol, i_forma, forma, i_col, i_fil;
 	{
 		feature=objectes.features[j];
 		geometry=DonaGeometryCRSActual(feature, capa.CRSgeometry);
+		if (!geometry || !geometry.type || !geometry.coordinates)
+			continue;
 		if (geometry.type=="LineString" || geometry.type=="MultiLineString")
 		{
 			if (!estil.formes)
@@ -2137,7 +2324,13 @@ var neteja_canvas=true;
 
 	if (capa.model!=model_vector)
 		return;
-
+	if (!EsCapaVisibleAAquestNivellDeZoom(capa))
+	{
+		if (vista.i_nova_vista==NovaVistaPrincipal)
+			CongelaHistogramesVectorCapa(param.i_capa, true);
+		return;
+	}
+	
 	if(tipus)
 	{
 		if(DemanaCellsDeCapaDigitalitzadaSiCal(capa, env, OmpleVistaCapaDigiIndirect, param))
@@ -2157,23 +2350,43 @@ var neteja_canvas=true;
 			capa.cellZoneLevelSet.zoneLevels[zoneLevelId].cells.features)
 		{		
 			DibuixaObjCapaDigiAVista(param, neteja_canvas, capa.attributes, capa.cellZoneLevelSet.zoneLevels[zoneLevelId].cells, capa.estil[capa.i_estil]);
+			ActualitzaGraficsVectorDespresDeDibuixar(param);
 			return;
 		}		
 	}
-	if((typeof capa.objLimit !== "undefined") && capa.objLimit!=-1 &&
-		capa.tileMatrixSetGeometry && capa.tileMatrixSetGeometry.tileMatrix)
+	if(capa.tileMatrixSetGeometry && capa.tileMatrixSetGeometry.tileMatrix && 
+		((typeof capa.objLimit !== "undefined" && capa.objLimit!=-1 ) || tipus=="TipusDGGS_DBF"))
 	{	
 		var i_tileMatrix=DonaTileMatrixMesProperAZoomActual(capa);
-		if(i_tileMatrix!=-1 && capa.tileMatrixSetGeometry.tileMatrix[i_tileMatrix].objNumerics && 
-			capa.tileMatrixSetGeometry.tileMatrix[i_tileMatrix].objNumerics.features)
-		{		
-			var estil_obj_num=DeterminaEstilObjNumerics(capa.estil[capa.i_estil]);
-			DibuixaObjCapaDigiAVista(param, neteja_canvas, capa.tileMatrixSetGeometry.atriObjNumerics, capa.tileMatrixSetGeometry.tileMatrix[i_tileMatrix].objNumerics, estil_obj_num);
-			neteja_canvas=false;
-		}		
+		
+		if(i_tileMatrix!=-1 && capa.tileMatrixSetGeometry)
+		{
+			if(tipus=="TipusDGGS_DBF" && capa.tileMatrixSetGeometry.tileMatrix[i_tileMatrix].objectes && 
+				capa.tileMatrixSetGeometry.tileMatrix[i_tileMatrix].objectes.features)
+			{
+				DibuixaObjCapaDigiAVista(param, neteja_canvas, capa.attributes, capa.tileMatrixSetGeometry.tileMatrix[i_tileMatrix].objectes, capa.estil[capa.i_estil]);
+			}
+			else if(capa.tileMatrixSetGeometry.tileMatrix[i_tileMatrix].objNumerics && 
+				capa.tileMatrixSetGeometry.tileMatrix[i_tileMatrix].objNumerics.features)
+			{		
+				var estil_obj_num=DeterminaEstilObjNumerics(capa.estil[capa.i_estil]);
+				DibuixaObjCapaDigiAVista(param, neteja_canvas, capa.tileMatrixSetGeometry.atriObjNumerics, capa.tileMatrixSetGeometry.tileMatrix[i_tileMatrix].objNumerics, estil_obj_num);
+				neteja_canvas=false; // perquè vull dibuixar les dues coses objectes numèrics i objectes vectorials de la capa
+			}
+		}			
 	}
 	if (capa.objectes && capa.objectes.features)
 		DibuixaObjCapaDigiAVista(param, neteja_canvas, capa.attributes, capa.objectes, capa.estil[capa.i_estil]);
+	ActualitzaGraficsVectorDespresDeDibuixar(param);
+}
+
+function ActualitzaGraficsVectorDespresDeDibuixar(param)
+{
+	if (!param || !param.vista || param.vista.i_nova_vista!=NovaVistaPrincipal)
+		return;
+	ObreHistogramesVectorPendents(param.i_capa);
+	CongelaHistogramesVectorCapa(param.i_capa, false);
+	ActualitzaHistogramesVectorCapaSiCal(param.i_capa);
 }
 
 // Per la capa oculta cal cridar amb DonaNomCanvasCapaDigi(nom_vista, -i-1)  (l'index és negatiu i desplaçat en 1)
@@ -2196,24 +2409,28 @@ function CreaCapaDigiLayer(nom_vista, i_nova_vista, i)
 	if (ParamCtrl.capa[i].visible!="no"/* && EsObjDigiVisibleAAquestNivellDeZoom(ParamCtrl.capa[i])*/)
 	{
 		var vista=DonaVistaDesDeINovaVista(i_nova_vista);
+		var visible_ara=EsCapaVisibleAAquestNivellDeZoom(ParamCtrl.capa[i]) &&
+			EsCapaVisibleEnAquestaVista(i_nova_vista!=NovaVistaPrincipal ? vista.i_vista : DonaIVista(nom_vista), i);
 		return textHTMLLayer(nom_vista+"_l_capa"+i, DonaMargeEsquerraVista(i_nova_vista)+1, DonaMargeSuperiorVista(i_nova_vista)+1,
 						vista.ncol, vista.nfil,
-						null, {scroll: "no", visible: true, ev: null, save_content: false}, null, "<canvas id=\"" + DonaNomCanvasCapaDigi(nom_vista, i) + "\" width=\""+vista.ncol+"\" height=\""+vista.nfil+"\"></canvas>"); 
+						null, {scroll: "no", visible: visible_ara, ev: null, save_content: false}, null, "<canvas id=\"" + DonaNomCanvasCapaDigi(nom_vista, i) + "\" width=\""+vista.ncol+"\" height=\""+vista.nfil+"\"></canvas>"); 
 	}
 	return "";
 }
 
 function OmpleMatriuVistaCapaTiled(i_capa, vista, i_tile_matrix_set)
 {
-var vista_tiled=ParamCtrl.capa[i_capa].VistaCapaTiled;
+var capa=ParamCtrl.capa[i_capa], vista_tiled=capa.VistaCapaTiled, 
+	i_tile_matrix_proper=DonaIndexTileMatrixMesProper(i_capa, i_tile_matrix_set, vista.CostatZoomActual);
 
-	var i_tile_matrix=DonaIndexTileMatrix(i_capa, i_tile_matrix_set, vista.CostatZoomActual);
-	if (i_tile_matrix==-1)
+	if(i_tile_matrix_proper.index==-1)
 	{
+		vista_tiled.tipus_costat=null;
 		vista_tiled.TileMatrix=null;
-		return i_tile_matrix;
+		return -1;
 	}
-	vista_tiled.TileMatrix=ParamCtrl.capa[i_capa].TileMatrixSet[i_tile_matrix_set].TileMatrix[i_tile_matrix];
+	vista_tiled.tipus_costat=i_tile_matrix_proper.tipus;
+	vista_tiled.TileMatrix=ParamCtrl.capa[i_capa].TileMatrixSet[i_tile_matrix_set].TileMatrix[i_tile_matrix_proper.index];		
 
 	vista_tiled.ITileMin = floor_DJ((vista.EnvActual.MinX - vista_tiled.TileMatrix.TopLeftPoint.x) / (vista_tiled.TileMatrix.costat*vista_tiled.TileMatrix.TileWidth));
 	vista_tiled.ITileMax = floor_DJ((vista.EnvActual.MaxX - vista_tiled.TileMatrix.TopLeftPoint.x) / (vista_tiled.TileMatrix.costat*vista_tiled.TileMatrix.TileWidth));
@@ -2230,10 +2447,17 @@ var vista_tiled=ParamCtrl.capa[i_capa].VistaCapaTiled;
 	if (vista_tiled.JTileMax < 0) vista_tiled.JTileMax = 0;
 	else if (vista_tiled.JTileMax >= vista_tiled.TileMatrix.MatrixHeight) vista_tiled.JTileMax = vista_tiled.TileMatrix.MatrixHeight - 1;
 
+	if(vista_tiled.tipus_costat!="exacte")
+	{
+		// Moc la layer, li canvio de mides i la tallo.
+		vista_tiled.dx= floor_DJ((vista.EnvActual.MinX - (vista_tiled.TileMatrix.TopLeftPoint.x+vista_tiled.TileMatrix.costat*vista_tiled.TileMatrix.TileWidth*vista_tiled.ITileMin))/vista.CostatZoomActual);
+		vista_tiled.dy= floor_DJ(((vista_tiled.TileMatrix.TopLeftPoint.y-vista_tiled.TileMatrix.costat*vista_tiled.TileMatrix.TileHeight*vista_tiled.JTileMin) - vista.EnvActual.MaxY)/vista.CostatZoomActual);
+		return i_tile_matrix_proper.index;
+	}
 	//Moc la layer, li canvio de mides i la tallo.
 	vista_tiled.dx= floor_DJ((vista.EnvActual.MinX - (vista_tiled.TileMatrix.TopLeftPoint.x+vista_tiled.TileMatrix.costat*vista_tiled.TileMatrix.TileWidth*vista_tiled.ITileMin))/vista_tiled.TileMatrix.costat);
 	vista_tiled.dy= floor_DJ(((vista_tiled.TileMatrix.TopLeftPoint.y-vista_tiled.TileMatrix.costat*vista_tiled.TileMatrix.TileHeight*vista_tiled.JTileMin) - vista.EnvActual.MaxY)/vista_tiled.TileMatrix.costat);
-	return i_tile_matrix;
+	return i_tile_matrix_proper.index;
 }
 
 function AssignaDonaNomImatgeTiledASrc(nom_vista, i_capa, i_tile_matrix_set, i_tile_matrix, j, i)
@@ -2266,31 +2490,44 @@ var cdns=[], vista_tiled=ParamCtrl.capa[i_capa].VistaCapaTiled;
 	var i_tile_matrix_set=DonaIndexTileMatrixSetCRS(i_capa, ParamCtrl.ImatgeSituacio[ParamInternCtrl.ISituacio].EnvTotal.CRS);
 	if (i_tile_matrix_set==-1)
 	{
-		window.document[nom_vista + "_i_raster"+i_capa].src=AfegeixAdrecaBaseSRC("1tran.gif");
+		if(!EsCapaImatgeTessellacioInterna(ParamCtrl.capa[i_capa]))
+			window.document[nom_vista + "_i_raster"+i_capa].src=AfegeixAdrecaBaseSRC("1tran.gif");
 		return;
 	}
 	var i_tile_matrix=OmpleMatriuVistaCapaTiled(i_capa, vista, i_tile_matrix_set);
 	if(i_tile_matrix==-1)
 	{
-		window.document[nom_vista + "_i_raster"+i_capa].src=AfegeixAdrecaBaseSRC("1tran.gif");
+		if(!EsCapaImatgeTessellacioInterna(ParamCtrl.capa[i_capa]))
+			window.document[nom_vista + "_i_raster"+i_capa].src=AfegeixAdrecaBaseSRC("1tran.gif");
 		return;
 	}
 	var layer_vista=getLayer(window, nom_vista + "_l_capa"+i_capa);
 
-	moveLayer(layer_vista, DonaMargeEsquerraVista(vista.i_nova_vista)+1-vista_tiled.dx, DonaMargeSuperiorVista(vista.i_nova_vista)+1-vista_tiled.dy, (vista_tiled.ITileMax-vista_tiled.ITileMin+1)*vista_tiled.TileMatrix.TileWidth, (vista_tiled.JTileMax-vista_tiled.JTileMin+1)*vista_tiled.TileMatrix.TileHeight);
-	clipLayer(layer_vista, vista_tiled.dx, vista_tiled.dy, vista.ncol, vista.nfil);
-
-	//Genero la taula
-	cdns.push("<table style=\"border: 0px; border-collapse: collapse; padding: 0px;line-height:0px;\">");
-	//cdns.push("<table border=0 cellspacing=0 cellpadding=0>");
+	if(vista_tiled.tipus_costat!="exacte") 	{		
+		var factor=vista_tiled.TileMatrix.costat/vista.CostatZoomActual;
+		moveLayer(layer_vista, DonaMargeEsquerraVista(vista.i_nova_vista)+1-vista_tiled.dx, DonaMargeSuperiorVista(vista.i_nova_vista)+1-vista_tiled.dy, 
+		factor*((vista_tiled.ITileMax-vista_tiled.ITileMin+1)*vista_tiled.TileMatrix.TileWidth), factor*((vista_tiled.JTileMax-vista_tiled.JTileMin+1)*vista_tiled.TileMatrix.TileHeight));
+		clipLayer(layer_vista, vista_tiled.dx, vista_tiled.dy, vista.ncol, vista.nfil);
+		// Genero la taula
+		cdns.push("<table style=\"border: 0px; border-collapse: collapse; padding: 0px;line-height:0px;transform: scale(",factor,");transform-origin: top left;\">");
+	}
+	else{
+		moveLayer(layer_vista, DonaMargeEsquerraVista(vista.i_nova_vista)+1-vista_tiled.dx, DonaMargeSuperiorVista(vista.i_nova_vista)+1-vista_tiled.dy, (vista_tiled.ITileMax-vista_tiled.ITileMin+1)*vista_tiled.TileMatrix.TileWidth, (vista_tiled.JTileMax-vista_tiled.JTileMin+1)*vista_tiled.TileMatrix.TileHeight);
+		clipLayer(layer_vista, vista_tiled.dx, vista_tiled.dy, vista.ncol, vista.nfil);
+		// Genero la taula
+		cdns.push("<table style=\"border: 0px; border-collapse: collapse; padding: 0px;line-height:0px;\">");
+	}
 	for (var j=vista_tiled.JTileMin; j<=vista_tiled.JTileMax; j++)
 	{
 		cdns.push(" <tr style=\"border: 0px; border-collapse: collapse; padding: 0px; height:",vista_tiled.TileMatrix.TileHeight,"px;\">");
-		//cdns.push("  <tr cellspacing=0 cellpadding=0  height=",vista_tiled.TileMatrix.TileHeight,">");
 		for (var i=vista_tiled.ITileMin; i<=vista_tiled.ITileMax; i++)
 		{
-			cdns.push("<td style=\"border: 0px; border-collapse: collapse; padding: 0px; width:", vista_tiled.TileMatrix.TileWidth,"px;\"><img name=\"", nom_vista, "_i_raster", i_capa, "_" , j , "_", i , "\" src=\"",
-						AfegeixAdrecaBaseSRC("espereu_"+ParamCtrl.idioma+".gif"),"\" style=\"max-width:",vista_tiled.TileMatrix.TileWidth,"px;max-height:",vista_tiled.TileMatrix.TileHeight,"px;width:auto;height:auto;\"></td>");
+			cdns.push("<td style=\"border: 0px; border-collapse: collapse; padding: 0px; width:", vista_tiled.TileMatrix.TileWidth,"px;\">");
+			if(EsCapaImatgeTessellacioInterna(ParamCtrl.capa[i_capa]))
+				cdns.push("<canvas id=\"", nom_vista, "_i_raster", i_capa, "_" , j , "_", i ,"\" name=\"", nom_vista, "_i_raster", i_capa, "_" , j , "_", i ,"\"");
+			else
+				cdns.push("<img name=\"", nom_vista, "_i_raster", i_capa, "_" , j , "_", i , "\" src=\"",AfegeixAdrecaBaseSRC("espereu_"+ParamCtrl.idioma+".gif"),"\"");
+			cdns.push(" style=\"max-width:",vista_tiled.TileMatrix.TileWidth,"px;max-height:",vista_tiled.TileMatrix.TileHeight,"px;width:auto;height:auto;\"></td>");
 		}
 		cdns.push("  </tr>");
 	}
@@ -2306,7 +2543,11 @@ var cdns=[], vista_tiled=ParamCtrl.capa[i_capa].VistaCapaTiled;
 			if (DonaTipusServidorCapa(ParamCtrl.capa[i_capa])=="TipusWMTS_SOAP")
 			{
 				//if(j==vista_tiled.JTileMin && i==vista_tiled.ITileMin)
-				FesPeticioAjaxGetTileWMTS_SOAP(i_capa, null, i_tile_matrix_set, i_tile_matrix, j, i, null);  //NJ a JM: Perquè el estil i el i_data sempre són null en el WMTS??
+				FesPeticioAjaxGetTileWMTS_SOAP(i_capa, null, i_tile_matrix_set, i_tile_matrix, j, i, null);  //NJ a JM: Perquè l'estil i el i_data sempre són null en el WMTS??
+			}
+			else if(EsCapaImatgeTessellacioInterna(ParamCtrl.capa[i_capa]))
+			{
+				setTimeout("CanviaImatgeTessellacioInterna(\""+nom_vista+"\", "+JSON.stringify(vista)+" ,"+i_capa+", "+i_tile_matrix_set+", "+i_tile_matrix+", "+j+", "+i+");");
 			}
 			else
 			{
@@ -2767,7 +3008,6 @@ var p, unitats_CRS;
 	}
 	cdns.push("</table>");
 
-	//alert(cdns.join(""));
 
 	if (isLayer(elem))
 	{
@@ -2785,7 +3025,7 @@ var p, unitats_CRS;
 			{
 				cdns.push(CreaCapaDigiLayer(nom_vista, vista.i_nova_vista, i));
 				if (capa.estil[capa.i_estil].TipusObj=='P')
-					cdns.push(CreaCapaDigiLayer(nom_vista, vista.i_nova_vista, -i-1)); //La capa oculta per rasteritzar identificadors gràfics de poligons
+					cdns.push(CreaCapaDigiLayer(nom_vista, vista.i_nova_vista, -i-1)); //La capa oculta per rasteritzar identificadors gràfics de polígons
 			}
 			else
 			{

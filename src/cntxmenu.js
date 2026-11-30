@@ -1,4 +1,4 @@
-/*
+﻿/*
     This file is part of MiraMon Map Browser.
     MiraMon Map Browser is free software: you can redistribute it and/or modify
     it under the terms of the GNU Affero General Public License as published by
@@ -17,7 +17,7 @@
     MiraMon Map Browser can be updated from
     https://github.com/grumets/MiraMonMapBrowser.
 
-    Copyright 2001, 2025 Xavier Pons
+    Copyright 2001, 2026 Xavier Pons
 
     Aquest codi JavaScript ha estat idea de Joan Masó Pau (joan maso at uab cat)
     amb l'ajut de Núria Julià (n julia at creaf uab cat)
@@ -102,6 +102,7 @@ function EsborrarCapa(i_capa)
 		return;
 	var separador=JSON.parse(JSON.stringify(ParamCtrl.capa[i_capa].separa));  // em deso el separador per si cal afegir-ho a la següent capa de la llegenda
 	CanviaIndexosCapesSpliceCapa(-1, i_capa+1, -1, ParamCtrl);  // com que 'i_capa' desapareix, intentar moure cosa que apuntin a 'i_capa' no té sentit; i ja hem avisat que no anirà bé.
+	TancaDBFDGGSCacheCapa(ParamCtrl.capa[i_capa]);
 	ParamCtrl.capa.splice(i_capa, 1);
 	if(i_capa<ParamCtrl.capa.length) //Podria ser que no hi hagués cap més capa
 	{
@@ -254,15 +255,56 @@ function DonaEnvCalculatCapa(capa)
 {
 var i, geometry, env={MinX: +1e300, MaxX: -1e300, MinY: +1e300, MaxY: -1e300};
 	
-	if (capa.model!=model_vector || !capa.objectes || !capa.objectes.features)
+	if (capa.model!=model_vector)
 		return null;
-	
-	for (i=0; i<capa.objectes.features.length; i++)
+	var tipus=DonaTipusServidorCapa(capa);
+	if(tipus=="TipusDGGS_DBF")
 	{
-		geometry=capa.objectes.features[i].geometry;
-		env=DonaEnvCalculatGeometry(geometry, env);
+		if(!capa.tileMatrixSetGeometry || !capa.tileMatrixSetGeometry.tileMatrix)
+			return null;
+		var tile;
+		for(var j=0; j<capa.tileMatrixSetGeometry.tileMatrix.length; j++)
+		{
+			tile=capa.tileMatrixSetGeometry.tileMatrix[j];
+			if(tile.objectes && tile.objectes.features)
+			{
+				for (i=0; i<tile.objectes.features.length; i++)
+				{
+					geometry=tile.objectes.features[i].geometry;
+					env=DonaEnvCalculatGeometry(geometry, env);
+				}
+			}
+		}
 	}
-	return {"EnvCRS": env, "CRS": capa.CRSgeometry};
+	else if((tipus=="TipusSTA" || tipus=="TipusSTAplus") && capa.origenAccesObjs==origen_CellsFeaturesOfInterest)
+	{
+		if(!capa.cellZoneLevelSet || !capa.cellZoneLevelSet.zoneLevels)
+			return null;
+		var zone;
+		for(var j=0; j<capa.cellZoneLevelSet.zoneLevels.length; j++)
+		{
+			zone=capa.cellZoneLevelSet.zoneLevels[j];
+			if(zone.cells && zone.cells.features)
+			{
+				for (i=0; i<zone.cells.features.length; i++)
+				{
+					geometry=zone.cells.features[i].geometry;
+					env=DonaEnvCalculatGeometry(geometry, env);
+				}
+			}
+		}
+	}
+	else
+	{
+		if(!capa.objectes || !capa.objectes.features)
+			return null;
+		for (i=0; i<capa.objectes.features.length; i++)
+		{
+			geometry=capa.objectes.features[i].geometry;
+			env=DonaEnvCalculatGeometry(geometry, env);
+		}
+	}
+	return {"EnvCRS": JSON.parse(JSON.stringify(env)), "CRS": capa.CRSgeometry};
 }
 
 function ZoomACapa(capa)
@@ -293,6 +335,17 @@ function ZoomACapa(capa)
 	}
 	if (!EsCapaDinsRangDEscalesVisibles(capa))  // NJ: Tot i fer un canvi de nivell de zoom potser que la capa no sigui visible perquè no disposem del seu envolupant i potser que siguem en un àmbit NO visible de la capa 
 		CanviaNivellDeZoom(DonaIndexNivellZoom(capa.CostatMaxim), true); //Canviar al CostatMaxim
+}
+
+function TeObjectesPerGraficVector(capa)
+{
+	if (!capa || capa.model!=model_vector)
+		return false;
+	if (HiHaCellsDeCapa(capa))
+		return true;
+	if (HiHaObjectesTileMatrixSet(capa))
+		return true;
+	return !!(capa.objectes && capa.objectes.features && capa.objectes.features.length);
 }
 
 function OmpleLayerContextMenuCapa(event, i_capa)
@@ -371,7 +424,7 @@ var capa=ParamCtrl.capa[i_capa], alguna_opcio=false;
 		if(!alguna_opcio)
 			alguna_opcio=true;			
 	}
-	if (capa.metadades && capa.metadades.standard && DonaCadena(capa.metadades))
+	if (capa.metadades && capa.metadades.standard && DonaCadena(capa.metadades) || capa.heif)
 	{
 		cdns.push("<a class=\"unmenu\" href=\"javascript:void(0);\" onClick=\"ObreFinestraFitxerMetadades(", i_capa, ", -1);TancaContextMenuCapa();\">",
 				GetMessage("Metadata"), "</a><br>");
@@ -396,7 +449,7 @@ var capa=ParamCtrl.capa[i_capa], alguna_opcio=false;
 		}
 		else if(capa.metadades.standard && DonaCadena(capa.metadades) && DonaExtensioFitxerSensePunt(DonaNomFitxerMetadades(capa, -1)).toLowerCase()=="xml")
 		{
-			//Puc obtenir la qualitat de les metadades
+			// Puc obtenir la qualitat de les metadades
 			cdns.push("<a class=\"unmenu\" href=\"javascript:void(0);\" onClick=\"ObreFinestraMostraQualitatCapa(false,",i_capa,", -1);TancaContextMenuCapa();\">",
 					GetMessage("Quality"), "</a><br>");
 			if(!alguna_opcio)
@@ -410,6 +463,7 @@ var capa=ParamCtrl.capa[i_capa], alguna_opcio=false;
 				alguna_opcio=true;
 		}
 	}
+	
 	/*if (capa.metadades && capa.metadades.guf)
 	{*/
 		cdns.push("<a class=\"unmenu\" href=\"javascript:void(0);\" onClick=\"ObreFinestraFeedbackCapa(", i_capa,", -1, null);TancaContextMenuCapa();\">",
@@ -436,16 +490,20 @@ var capa=ParamCtrl.capa[i_capa], alguna_opcio=false;
 		if(!alguna_opcio)
 			alguna_opcio=true;
 	}
-	if (EsCapaBinaria(capa) && capa.estil && capa.estil.length && capa.estil[capa.i_estil].histograma)
+	if (capa.model==model_vector && capa.attributes && Object.keys(capa.attributes).length && TeObjectesPerGraficVector(capa))
+	{
+		cdns.push("<a class=\"unmenu\" href=\"javascript:void(0);\" onClick=\"ObreFinestraHistogramaVector(", i_capa, ");TancaContextMenuCapa();\">",
+				DonaTitolMenuGraficVector(i_capa), "</a><br>");
+		if(!alguna_opcio)
+			alguna_opcio=true;
+	}
+	else if (EsCapaBinaria(capa) && capa.estil && capa.estil.length && capa.estil[capa.i_estil].histograma)
 	{
 		var estil=capa.estil[capa.i_estil];
 		cdns.push("<a class=\"unmenu\" href=\"javascript:void(0);\" onClick=\"ObreFinestraHistograma(", i_capa, ");TancaContextMenuCapa();\">");
 
 		if (estil.component && estil.component[0].representacio && estil.component[0].representacio.tipus=="matriuConfusio")
-		{
-			//cdns.push(GetMessage("ConfusionMatrix", "cntxmenu"));
 			cdns.push(GetMessage("ContingencyTable"));
-		}
 		else if (DonaTipusGraficHistograma(estil, 0)=='pie')
 			cdns.push(GetMessage("PieChart"));
 		else
@@ -466,7 +524,7 @@ var capa=ParamCtrl.capa[i_capa], alguna_opcio=false;
 		if(!alguna_opcio)
 			alguna_opcio=true;
 	}
-	if (EsCapaBinaria(capa) && capa.estil && capa.estil.length && capa.estil[capa.i_estil].component.length>0 && capa.estil[capa.i_estil].component[0].representacio && capa.estil[capa.i_estil].component[0].representacio.tipus=="3d")
+	if (EsCapaBinaria(capa) && capa.estil && capa.estil.length && capa.estil[capa.i_estil].component && capa.estil[capa.i_estil].component.length>0 && capa.estil[capa.i_estil].component[0].representacio && capa.estil[capa.i_estil].component[0].representacio.tipus=="3d")
 	{
 		var estil=capa.estil[capa.i_estil];
 		cdns.push("<a class=\"unmenu\" href=\"javascript:void(0);\" onClick=\"ObreFinestraSuperficie3D(", i_capa, ");TancaContextMenuCapa();\">", GetMessage("Surface", "cntxmenu"), " 3D</a><br>");
@@ -504,6 +562,7 @@ var capa=ParamCtrl.capa[i_capa], alguna_opcio=false;
 		cdns.push("<a class=\"unmenu\" href=\"javascript:void(0);\" onClick=\"ObreFinestraFeedbackAmbEstilsDeCapa(", i_capa, ");TancaContextMenuCapa();\">",
 				GetMessage("RetrieveStyles", "cntxmenu"), "</a><br>");
 	}
+	
 	if (capa.model==model_vector)
 	{
 		cdns.push("<a class=\"unmenu\" href=\"javascript:void(0);\" onClick=\"ObreFinestraTaulaDeCapaVectorial(", i_capa, ");TancaContextMenuCapa();\">",
@@ -1584,7 +1643,7 @@ var i, old_value, old_up_value, new_value, desc_value, inici, final;
 			alert(GetMessage("WrongValuesFormatInLine", "cntxmenu")+" "+i_linia+": "+linia_reclass);
 			return null;
 		}
-		if(new_value.toUpperCase=="REMOVE")
+		if(new_value.toUpperCase()=="REMOVE")
 			new_value=NaN;
 		else if(NaN==parseFloat(new_value))
 		{
@@ -1630,7 +1689,7 @@ var i, old_value, old_up_value, new_value, desc_value, inici, final;
 				new_value=categories.length;
 			}
 		}
-		else if(new_value.toUpperCase=="REMOVE")
+		else if(new_value.toUpperCase()=="REMOVE")
 			new_value=NaN;
 		if(old_up_value && -1!=old_up_value.search(/["|']/i))	 //no pot ser indexOf perquè és una regular expression
 		{
@@ -2398,7 +2457,7 @@ function PlegaDesplegaFieldSetConfiguracio(form)
 {
 	if(FieldSetPlegatConfigCSV && FieldSetDesactivatConfigCSV==false)
 	{
-		form.configCSV.className="deplegat";		
+		form.configCSV.className="desplegat";		
 		document.getElementById("titolconfigCSV").innerHTML="- " + GetMessage("Parameters")+" (CSV)";
 		FieldSetPlegatConfigCSV=false;
 	}
@@ -2674,10 +2733,11 @@ function OmpleAfegeixCapaServidor(elem, i_capa)
 	contentLayer(elem, DonaCadenaAfegeixCapaServidor(null, i_capa));
 }
 
+
 function IniciaFinestraAfegeixCapaServidor(i_capa)
 {
 	ComprovaCalTancarAmbScope();
-var elem=ObreFinestra(window, "afegirCapa", GetMessage("ofAddingLayerToBrowser", "cntxmenu"));
+	var elem=ObreFinestra(window, "afegirCapa", GetMessage("ofAddingLayerToBrowser", "cntxmenu"));
 	if (!elem)
 		return;
 	FinestraAfegeixCapaServidor(elem, i_capa);
@@ -4368,9 +4428,7 @@ function TancarFinestra_editEstil(idDiv)
 	const divPrincipal = document.getElementById(idDivFinestra);
 	//Comprovo que la finestra dispose de scroll.
 	if (divPrincipal && divPrincipal.style.overflow == "auto")
-	{
 		divPrincipal.scrollTo(0,0);
-	}
 }
 
 function ForcaRecalculItemLleg(estil)
@@ -4433,10 +4491,10 @@ var capa=ParamCtrl.capa[i_capa], estil=capa.estil[i_estil], valor_min, valor_max
 	}
 	else if (estil.component && estil.component.length<3)
 	{
-		var paleta_de_estil_capa=false;
+		var paleta_de_estil_capa=false, paleta_temp;
 		if (document.getElementById("edita-estil-capa-paleta-actual").checked)
 			; //Nothing to do
-		else if (estil.paletaPrevia && document.getElementById("edita-estil-capa-paleta-previa").checked)
+		else if (estil.paletaPrevia && document.getElementById("edita-estil-capa-paleta-previa") && document.getElementById("edita-estil-capa-paleta-previa").checked)
 		{
 			estil.paleta=JSON.parse(JSON.stringify(estil.paletaPrevia));
 			delete estil.paletaPrevia;
@@ -4449,7 +4507,8 @@ var capa=ParamCtrl.capa[i_capa], estil=capa.estil[i_estil], valor_min, valor_max
 				{
 					if (i==i_estil || !capa.estil[i].paleta)
 						continue;
-					if (document.getElementById("edita-estil-capa-paleta-estil-"+i).checked)
+					paleta_temp=document.getElementById("edita-estil-capa-paleta-estil-"+i);
+					if (paleta_temp && paleta_temp.checked)
 					{
 						paleta_de_estil_capa=true;
 						if (!estil.paletaPrevia && estil.paleta)
@@ -4469,7 +4528,8 @@ var capa=ParamCtrl.capa[i_capa], estil=capa.estil[i_estil], valor_min, valor_max
 					{
 						if (!PaletesGlobals.categoric.hasOwnProperty(paleta))
 							continue;
-						if (document.getElementById("edita-estil-capa-paleta-" + paleta).checked)
+						paleta_temp=document.getElementById("edita-estil-capa-paleta-" + paleta);
+						if (paleta_temp && paleta_temp.checked)
 						{
 							estil.paleta=JSON.parse(JSON.stringify(PaletesGlobals.categoric[paleta]));
 						}
@@ -4477,7 +4537,8 @@ var capa=ParamCtrl.capa[i_capa], estil=capa.estil[i_estil], valor_min, valor_max
 				}
 				else
 				{
-					if (document.getElementById("edita-estil-capa-paleta-grisos").checked)
+					paleta_temp=document.getElementById("edita-estil-capa-paleta-grisos");
+					if (paleta_temp && paleta_temp.checked)
 						estil.paleta=null;
 					else
 					{
@@ -4487,7 +4548,8 @@ var capa=ParamCtrl.capa[i_capa], estil=capa.estil[i_estil], valor_min, valor_max
 						{
 							if (!PaletesGlobals.continuous.hasOwnProperty(paleta))
 								continue;
-							if (document.getElementById("edita-estil-capa-paleta-" + paleta).checked)
+							paleta_temp=document.getElementById("edita-estil-capa-paleta-" + paleta);
+							if (paleta_temp && paleta_temp.checked)
 								estil.paleta=JSON.parse(JSON.stringify(PaletesGlobals.continuous[paleta]));
 						}
 					}
@@ -4962,7 +5024,7 @@ function InsereixCadenaTaulaDeCapaVectorial(nodePare, i_capa, isNomesAmbit = fal
 const cdnsFragmentsHtml=[], cdnsPortapapers=[], capa=ParamCtrl.capa[i_capa];
 const attributesVisibles = {}, objectesDinsAmbit = [], etiquetesCorrd=["x", "y", "z"];
 var attributesArray=Object.keys(capa.attributes);
-var objectes = capa.objectes.features, i, j, attrLength = attributesArray.length, objLength, env_temp;
+var objectes = null, i, j, attrLength = attributesArray.length, objLength, env_temp;
 
 	nodePare.innerHTML = "";
 	const divCapcalera = document.createElement("div");
@@ -4970,14 +5032,16 @@ var objectes = capa.objectes.features, i, j, attrLength = attributesArray.length
 	paragrafTitol.setAttribute("class", "vectorial");
 	paragrafTitol.setAttribute("style", "font-size: 20px");
 	paragrafTitol.appendChild(document.createTextNode(GetMessage("Layer")+": "+DonaCadena(capa.desc)));
+	
 
-	if (objectes.length <= 0)
+	if (!capa.objectes || !capa.objectes.features || capa.objectes.features.length <= 0)
 	{
 		divCapcalera.insertAdjacentElement("beforeend", document.createElement("hr"));
 		divCapcalera.insertAdjacentHTML("beforeend","<p style='text-align:center;'><b>" + GetMessage("NoObjectsToDisplay", "cntxmenu") + "</b></p>");
 		nodePare.appendChild(divCapcalera);
 		return;
 	}
+	objectes=capa.objectes.features;
 
 	for (i = 0; i < attrLength; i++)
 	{
@@ -5347,9 +5411,14 @@ function PreparaGeoJSONObjectesSeleccionats(i_capa)
 	const capa = ParamCtrl.capa[i_capa];
 	// Valors mínims/màxims bbox
 	const bboxObjectesAExportar = [180.0, 90.0, -180.0, -90.0];
+
+	if(!capa || !capa.objectes || !capa.objectes.features)
+		return dadesExportar;
 	
 	Object.keys(i_objectesAExportar).forEach(key => {
 		const objAExportar = capa.objectes.features[key];
+		if(!objAExportar)
+			return;
 		// Definir l'àmbit global dels elements exportats
 		if (objAExportar.bbox && objAExportar.bbox.length==4)
 		{
@@ -5383,10 +5452,7 @@ function ExportarObjectesGeoJSON(i_capa)
 		const objectesGeoJSON = PreparaGeoJSONObjectesSeleccionats(i_capa);
 		return GuardaDadesJSONFitxerExtern(objectesGeoJSON, GetMessage("exportedVectorObjects", "cntxmenu") + Date.now());
 	}
-	else
-	{
-		alert(GetMessage("NoObjectSelectedExport", "cntxmenu"));
-	}
+	alert(GetMessage("NoObjectSelectedExport", "cntxmenu"));
 }
 
 var finestraTAPIS;

@@ -17,7 +17,7 @@
     MiraMon Map Browser can be updated from
     https://github.com/grumets/MiraMonMapBrowser.
 
-    Copyright 2001, 2025 Xavier Pons
+    Copyright 2001, 2026 Xavier Pons
 
     Aquest codi JavaScript ha estat idea de Joan Masó Pau (joan maso at uab cat)
     amb l'ajut de Alba Brobia (a brobia at creaf uab cat) , Didac Pardell (d.pardell at creaf uab cat)
@@ -159,6 +159,14 @@ var MessageLang=
     "cze": "Plocha buňky",
     "ger": "Fläche der Zelle"
   },
+  "Resolution": {
+    "cat": "Resolució",
+    "spa": "Resolución",
+    "eng": "Resolution",
+    "fre": "Résolution",
+    "cze": "Rozlišení",
+    "ger": "Auflösung"
+  },
   "metadata": {
     "cat": "metadades",
     "spa": "metadatos",
@@ -174,6 +182,22 @@ var MessageLang=
     "fre": "Métadonnées",
     "cze": "Metadata",
     "ger": "Metadaten"
+  },
+  "RDFMetadata":  {
+    "cat": "Metadades RDF",
+    "spa": "Metadatos RDF",
+    "eng": "RDF Metadata",
+    "fre": "Métadonnées RDF",
+    "cze": "Metadata RDF",
+    "ger": "RDF-Metadaten"
+  },
+  "SecurityMarkings": {
+	  "cat": "Marques de seguretat",
+	  "spa": "Marcas de seguridad",
+	  "eng": "Security markings",
+	  "fre": "Marquages ​​de sécurité",
+	  "cze": "Bezpečnostní značení",
+	  "ger": "Sicherheitsmarkierungen"
   },
   "Quality": {
     "cat": "Qualitat",
@@ -839,6 +863,62 @@ var MessageLang=
     "cze": "Datum a čas",
     "ger": "Datum und Uhrzeit"
   },
+  "Time": {
+	"cat": "Hora",
+    "spa": "Hora",
+    "eng": "Time",
+    "fre": "L'heure",
+    "cze": "Čas",
+    "ger": "Zeit"
+  },
+  "Year":{
+	"cat": "Any",
+    "spa": "Año",
+    "eng": "Year",
+    "fre": "Année",
+    "cze": "Rok",
+    "ger": "Jahr"
+  },
+  "Month":{
+	"cat": "Mes",
+    "spa": "Mes",
+    "eng": "Month",
+    "fre": "Mois",
+    "cze": "Měsíc",
+    "ger": "Monat"
+  },
+  "Day":{
+	"cat": "Dia",
+    "spa": "Día",
+    "eng": "Day",
+    "fre": "Jour",
+    "cze": "Den",
+    "ger": "Tag"
+  },
+  "Hour":{
+	"cat": "Hora",
+    "spa": "Hora",
+    "eng": "Hour",
+    "fre": "Heure",
+    "cze": "Hodina",
+    "ger": "Hodina"
+  },
+  "Minute":{
+	"cat": "Minut",
+    "spa": "Minuto",
+    "eng": "Minute",
+    "fre": "Minute",
+    "cze": "Minuta",
+    "ger": "Minute"
+  },
+  "Second":{
+	"cat": "Segon",
+    "spa": "Segundo",
+    "eng": "Second",
+    "fre": "Seconde",
+    "cze": "Sekunda",
+    "ger": "Sekunde"
+  },
   "Next": {
     "cat": "Següent",
     "spa": "Siguiente",
@@ -870,14 +950,6 @@ var MessageLang=
     "fre": "de",
     "cze": "z",
     "ger": "von"
-  },
-  "Time": {
-    "cat": "Hora",
-    "spa": "Hora",
-    "eng": "Time",
-    "fre": "L'heure",
-    "cze": "Čas",
-    "ger": "Zeit"
   },
   "Option": {
     "cat": "Opció",
@@ -3370,6 +3442,30 @@ var MessageLang=
       "cze": "Připojit obrázek",
       "ger": "Bild anhängen"
     },
+    "AddButton": {
+      "cat": "Afegir botó",
+      "spa": "Añadir botón",
+      "eng": "Add button",
+      "fre": "Ajouter un bouton",
+      "cze": "Přidat tlačítko",
+      "ger": "Schaltfläche hinzufügen"
+    },
+    "AddMapActionButton": {
+      "cat": "Afegir botó d'acció sobre el mapa",
+      "spa": "Añadir botón de acción sobre el mapa",
+      "eng": "Add map action button",
+      "fre": "Ajouter un bouton d'action sur la carte",
+      "cze": "Přidat tlačítko akce nad mapou",
+      "ger": "Schaltfläche für Kartenaktion hinzufügen"
+    },
+    "ButtonText":{
+      "cat": "Text del botó",
+      "spa": "Texto del botón",
+      "eng": "Button text",
+      "fre": "Texte du bouton",
+      "cze": "Text tlačítka",
+      "ger": "Schaltflächentext"      
+    },
     "OpensImageFilesSelector": {
       "cat": "Obre selector de fitxers d'imatge",
       "spa": "Abre selector de ficheros de imagen",
@@ -3529,6 +3625,14 @@ var MessageLang=
       "fre": "Récupérer d'autres histoires créées par les utilisateurs",
       "cze": "Získat další příběhy vytvořené uživateli",
       "ger": "Retrieve andere Geschichten erstellt von Benutzern"
+    },
+    "RetrieveLocalStorymap":{
+      "cat":"Recuperar relats guardats en local",
+      "spa":"Recuperar relatos guardados localmente",
+      "eng":"Open locally saved stories",
+      "fre":"Récupérer des récits enregistrés localement",
+      "cze":"Načíst místně uložené příběhy",
+      "ger":"Lokal gespeicherte Geschichten öffnen"
     },
     "StorymapCannotImported": {
       "cat": "No es pot importar el relat",
@@ -4705,6 +4809,30 @@ var MessageLang=
       "fre": "Les valeurs du graphique ont été copiées dans le presse-papier",
       "cze": "Hodnoty grafu byly zkopírovány do schránky",
       "ger": "Die Werte des Diagramms wurden in die Zwischenablage kopiert"
+    },
+    "CalculateBy": {
+      "cat": "Calcular per",
+      "spa": "Calcular por",
+      "eng": "Compute by",
+      "fre": "Calculer par",
+      "cze": "Počítat podle",
+      "ger": "Berechnen nach"
+    },
+    "ByVectorObject": {
+      "cat": "Objecte",
+      "spa": "Objeto",
+      "eng": "Object",
+      "fre": "Objet",
+      "cze": "Objekt",
+      "ger": "Objekt"
+    },
+    "ByArea": {
+      "cat": "Àrea",
+      "spa": "Área",
+      "eng": "Area",
+      "fre": "Superficie",
+      "cze": "Plocha",
+      "ger": "Fläche"
     },
     "CutTails": {
       "cat": "Retall de cues",
@@ -5899,10 +6027,18 @@ var MessageLang=
       "cze": "Přihlášení",
       "ger": "Anmeldung"
     },
+	"LoginServidor": {
+      "cat": "Iniciar sessió per accedir als recursos del servidor (o de la capa):",
+      "spa": "Iniciar sesión para acceder a los recursos del servidor (o de la capa):",
+      "eng": "Log in to access server (or layer) resources:",
+      "fre": "Se connecter pour accéder aux ressources du serveur (ou de la couche):",
+      "cze": "Přihlaste se pro přístup k serverovým (nebo vrstvovým) zdrojům:",
+      "ger": "Melden Sie sich an, um auf Server- (oder Layer-)Ressourcen zuzugreifen:"
+    },
     "LoginAccountFailed": {
       "cat": "Error o cancel·lació de la identificació amb el compte de",
       "spa": "Error o cancelación de la identificación en la cuenta de",
-      "eng": "Login in your account failed or cancelled in",
+      "eng": "Log in in your account failed or cancelled in",
       "fre": "La connexion à votre compte a échoué ou a été annulée dans",
       "cze": "Přihlášení k účtu se nezdařilo nebo bylo zrušeno v",
       "ger": "Anmeldung in Ihrem Konto fehlgeschlagen oder abgebrochen in"
@@ -5934,7 +6070,7 @@ var MessageLang=
     "BrowserContainsLayersRequireLogin": {
       "cat": "Aquest navegador conté capes que requereixen inici de sessió",
       "spa": "Este navegador contiene capas que requieren inicio de sesión",
-      "eng": "This browser contains layers that require login",
+      "eng": "This browser contains layers that require log in",
       "fre": "Ce navigateur contient des couches qui nécessitent une connexion",
       "cze": "Tento prohlížeč obsahuje vrstvy, které vyžadují přihlášení",
       "ger": "Dieser Browser enthält Layers, die eine Anmeldung erfordern"
@@ -5946,7 +6082,39 @@ var MessageLang=
       "fre": "Voulez-vous vous connecter maintenant?",
       "cze": "Chcete se nyní přihlásit?",
       "ger": "Möchten Sie sich jetzt anmelden?"
-    }
+    },
+	"User":{
+		"cat": "Usuari",
+		"spa": "Usuario",
+		"eng": "User",
+		"fre": "Identifiant",
+		"cze": "Uživatel",
+		"ger": "Benutzername"
+	},
+	"Password":{
+		"cat": "Contrasenya",
+		"spa": "Contraseña",
+		"eng": "Password",
+		"fre": "Mot de passe",
+		"cze": "Heslo",
+		"ger": "Passwort"
+	},
+	"ValidUserMustBeProvided": {
+      "cat": "Cal indicar un usuari vàlid",
+      "spa": "Se debe indicar un usuario válido",
+      "eng": "A valid user must be provided",
+      "fre": "Vous devez indiquer un identifiant valide",
+      "cze": "Je nutné zadat platného uživatele",
+      "ger": "Es muss ein gültiger Benutzer angegeben werden"
+    },
+	"ValidPasswordMustBeProvided": {
+      "cat": "Cal indicar una contrasenya vàlida",
+      "spa": "Se debe indicar una contraseña válida",
+      "eng": "A valid password must be provided",
+      "fre": "Vous devez indiquer un mot de posse valide",
+      "cze": "Je nutné zadat platné heslo",
+      "ger": "Es muss ein gültiges Passwort angegeben werden"
+    },
   },
   "llinatge": {
     "Process": {

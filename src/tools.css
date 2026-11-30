@@ -71,7 +71,7 @@ a:hover { text-decoration: underline}
 	flex: 1 auto;
 	margin: 5px;
 	line-height: 1.5;
-	max-width: 80px;
+	max-width: 90px;
 }
 
 button.center {
@@ -536,6 +536,7 @@ de forma que es pugui diferenciar de la resta de camps consultables i no validab
 	margin: 0px;
 	padding: 0px;
 	border: 1px solid #99CCFF;
+	container-type: inline-size;
 	/*resize:both;*/
 }
 .cantofinestra {
